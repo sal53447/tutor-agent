@@ -2,7 +2,7 @@
 // Output is committed, so the site runs with nothing but a static server.
 // Re-run after bumping a devDependency version in package.json.
 import { build } from "esbuild";
-import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -97,7 +97,18 @@ for (const pkg of ["inter", "jetbrains-mono"]) {
   await copyFile(path.join(root, "node_modules", "@fontsource", pkg, "LICENSE"), path.join(fontsOut, `LICENSE-${pkg}.txt`));
 }
 
+// --- KaTeX: stylesheet + woff2 fonts (the CSS lists woff2 first, so only those are shipped), licence alongside.
+// The build renders the math itself; the browser only needs the CSS and fonts.
+const katexDist = path.join(root, "node_modules", "katex", "dist");
+const katexOut = path.join(out, "katex");
+await mkdir(path.join(katexOut, "fonts"), { recursive: true });
+await copyFile(path.join(katexDist, "katex.min.css"), path.join(katexOut, "katex.min.css"));
+for (const f of (await readdir(path.join(katexDist, "fonts"))).filter(f => f.endsWith(".woff2"))) {
+  await copyFile(path.join(katexDist, "fonts", f), path.join(katexOut, "fonts", f));
+}
+await copyFile(path.join(root, "node_modules", "katex", "LICENSE"), path.join(katexOut, "LICENSE-katex.txt"));
+
 const versions = {};
-for (const dep of ["prismjs", "sucrase", "react", "react-dom", "@fontsource/inter", "@fontsource/jetbrains-mono"]) versions[dep] = require(`${dep}/package.json`).version;
+for (const dep of ["prismjs", "sucrase", "react", "react-dom", "@fontsource/inter", "@fontsource/jetbrains-mono", "katex"]) versions[dep] = require(`${dep}/package.json`).version;
 await writeFile(path.join(out, "VERSIONS.json"), JSON.stringify(versions, null, 2) + "\n");
 console.log("vendored:", versions);

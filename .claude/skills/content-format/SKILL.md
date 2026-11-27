@@ -57,6 +57,14 @@ Callouts are blockquotes that start with a marker. The text after the marker is 
 
 Kinds: `py`, `warn`, `good` (Do), `bad` (Don't), `review`.
 
+### Math
+
+KaTeX renders at build time. Inline: `$\hat y = mx + b$`. Display: `$$` on its own line, the TeX, `$$` on its own line.
+
+A `$` opens math only when the next character is not whitespace, and closes it only when the previous character is not whitespace or a backslash and the next is not a digit. So prices stay text: `costs $5 and $10` has no math. Write `\$` for a literal dollar when that rule isn't enough. Code spans and fences are never math.
+
+Math works in every Markdown surface: prose, MCQ options, hints, `explain` fences, recall cards. It does **not** work in stepper notes or diagram labels (plain text there). A TeX typo fails the build with the block and line. Pages with math load the KaTeX stylesheet; pages without it load nothing extra.
+
 ## Block types
 
 ### concept / bridge / review: prose

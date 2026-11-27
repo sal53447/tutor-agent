@@ -14,6 +14,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { Marked } from "marked";
 import YAML from "yaml";
+import katex from "katex";
 import { esc, escAttr, jsonScript } from "./lib/escape.mjs";
 import { writePortal } from "./portal.mjs";
 
@@ -27,8 +28,54 @@ const LANG_ALIAS = { js: "javascript", ts: "typescript", py: "python", sh: "bash
 const RUN_LANGS = ["js", "ts", "jsx", "tsx"];
 
 
+export const KATEX_CSS = "/assets/vendor/katex/katex.min.css";
+const KATEX_OPTS = { throwOnError: true, strict: "error", output: "htmlAndMathml" };
+
+// Set by every successful math render; renderLesson resets it per page and adds the stylesheet only if set.
+let mathUsed = false;
+class MathError extends Error {
+  constructor(msg, tex) { super(msg); this.tex = tex; }
+}
+function renderTex(tex, displayMode) {
+  try {
+    const html = katex.renderToString(tex, { ...KATEX_OPTS, displayMode });
+    mathUsed = true;
+    return html;
+  } catch (e) {
+    if (e instanceof katex.ParseError) throw new MathError(e.message, tex);
+    throw e;
+  }
+}
+
+// `$$` on its own line opens and closes display math; `$…$` is inline with the Pandoc rule: the
+// opening $ is not followed by whitespace or $, the closing $ is not preceded by whitespace or a
+// backslash and not followed by a digit (so "$5 and $10" stays text). `\$` is a literal dollar.
+const mathExtensions = [
+  {
+    name: "mathBlock",
+    level: "block",
+    start: (src) => src.match(/^\$\$[ \t]*$/m)?.index,
+    tokenizer(src) {
+      const m = /^\$\$[ \t]*\n([\s\S]*?)\n\$\$[ \t]*(?:\n|$)/.exec(src);
+      if (m) return { type: "mathBlock", raw: m[0], text: m[1] };
+    },
+    renderer: (t) => `<div class="math-display">${renderTex(t.text, true)}</div>\n`,
+  },
+  {
+    name: "mathInline",
+    level: "inline",
+    start: (src) => src.indexOf("$"),
+    tokenizer(src) {
+      const m = /^\$(?![\s$])((?:\\.|[^$\\\n])*?(?<![\s\\])|[^\s$\\])\$(?!\d)/.exec(src);
+      if (m) return { type: "mathInline", raw: m[0], text: m[1] };
+    },
+    renderer: (t) => renderTex(t.text, false),
+  },
+];
+
 const md = new Marked({
   gfm: true,
+  extensions: mathExtensions,
   renderer: {
     code({ text, lang }) {
       const l = (lang || "").split(/\s+/)[0];
@@ -115,6 +162,14 @@ function splitFences(body) {
 const role = (f) => f.info[1] || (["output", "hint", "explain", "json"].includes(f.info[0]) ? f.info[0] : "code");
 
 function renderBlock(b, lessonId) {
+  try { return renderBlockBody(b, lessonId); }
+  catch (e) {
+    if (e instanceof MathError) throw new SourceError(b.line, `#${b.num} ${b.type}: math: ${e.message} in "${e.tex.slice(0, 40)}"`);
+    throw e;
+  }
+}
+
+function renderBlockBody(b, lessonId) {
   const id = `${lessonId}-${b.num}`;
   const fail = (msg) => { throw new SourceError(b.line, `#${b.num} ${b.type}: ${msg}`); };
   const tag = `<div class="tag">${esc(b.attrs.tag || DEFAULT_TAGS[b.type] || "")}</div>\n`;
@@ -217,6 +272,9 @@ export function renderLesson(text, lesson) {
   const seen = new Set();
   for (const b of blocks) { if (seen.has(b.num)) throw new SourceError(b.line, `duplicate block #${b.num}`); seen.add(b.num); }
   const title = meta.title || lesson.title;
+  mathUsed = false;
+  const body = blocks.map(b => renderBlock(b, lesson.id)).join("\n\n");
+  const katexLink = mathUsed ? `<link rel="stylesheet" href="${KATEX_CSS}">\n` : "";
   return `<!DOCTYPE html>
 <!-- GENERATED from ${lesson.src} by scripts/build.mjs — edit the source, not this file. -->
 <html lang="en">
@@ -227,12 +285,12 @@ export function renderLesson(text, lesson) {
 <link rel="icon" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/vendor/prism.css">
 <link rel="stylesheet" href="/assets/styles.css">
-</head>
+${katexLink}</head>
 <body data-lesson="${escAttr(lesson.id)}" data-level="interactive">
 <article class="lesson">
 <header><h1>${esc(title)}</h1></header>
 
-${blocks.map(b => renderBlock(b, lesson.id)).join("\n\n")}
+${body}
 </article>
 <script type="module" src="/assets/runtime/boot.js"></script>
 </body>

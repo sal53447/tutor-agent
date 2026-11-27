@@ -727,3 +727,5 @@ section.block[data-block="recall"] dl[hidden] { display: none; }
   article.lesson { padding: 1.5rem 1rem 4rem; }
   .sb-toolbar .badge { margin-left: 0; }
 }
+
+.math-display { overflow-x: auto; overflow-y: hidden; margin: 0.75rem 0; }
