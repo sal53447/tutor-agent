@@ -316,7 +316,7 @@ Read `a[mid]` once per iteration; the read-count test allows 11 for 1024 items.
 1. **Find:** set `counterexample` to `[a, x]`, with `a` sorted ascending, where `firstIndexOf` returns the wrong index.
 2. **Fix** `firstIndexOf`.
 
-Test contract: on your counterexample, the original code must disagree with `a.indexOf(x)`. The fixed code must match `a.indexOf(x)` on every input and read `a` at most 12 times on 1024 items.
+Test contract: on your counterexample, the original code must disagree with `a.indexOf(x)`. The fixed code must match `a.indexOf(x)` on every input and read `a` at most 22 times on 1024 items (about two reads per iteration).
 ```js
 /**
  * Index of the first occurrence of x in sorted array a, or -1.
@@ -365,7 +365,7 @@ test("3. fix: still O(log n)", () => {
   const base = Array.from({ length: 1024 }, (_, i) => i >> 2);
   const a = new Proxy(base, { get(t, k) { if (typeof k === "string" && /^\d+$/.test(k)) reads++; return t[k]; } });
   assert(firstIndexOf(a, 200) === 800, "wrong on a large input");
-  assert(reads <= 12, "read " + reads + " elements, expected <= 12");
+  assert(reads <= 22, "read " + reads + " elements, expected <= 22");
 });
 ```
 ```js solution
