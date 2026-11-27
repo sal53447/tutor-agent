@@ -99,6 +99,10 @@ In the UI a topic is a **course** and a section a **module**; the manifest keys 
 
 `assets/manifest.js` → `CURRICULUM.topics[].sections[].lessons[]`. `allLessons()` gives each lesson `path` (rendered page) and `src` (source). Also `courses()` (topics as courses with summed minutes and numbered modules), `courseOf(id)`, `courseUrl`, `moduleUrl`. Schema and procedures: `references/manifest.md`.
 
+## Fixture pages
+
+Test pages live in `tests/fixtures/pages/*.md` (normal lesson format, id `fx1`, outside the manifest). `npm run fixtures` (`buildFixtures()` in build.mjs) renders them with the real `renderLesson` into `fixtures-out/<id>.html`: gitignored, outside `content/`, and not a dot-folder because the dev server refuses those. `npm run build` never builds them. The body carries `data-fixture`, which puts `boot.js` in fixture mode: no manifest lookup, topbar, header id line, mark-read, footer, progress calls or J/K keys; Prism, widgets, anchors and copy buttons run as usual. Smoke always visits them. Look by hand: `npm run dev`, `npm run fixtures`, open `/fixtures-out/fx1.html`.
+
 ## Gates
 
 ```bash

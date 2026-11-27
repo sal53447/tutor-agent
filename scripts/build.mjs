@@ -298,7 +298,7 @@ export function renderLesson(text, lesson) {
 <link rel="stylesheet" href="/assets/vendor/prism.css">
 <link rel="stylesheet" href="/assets/styles.css">
 ${katexLink}</head>
-<body data-lesson="${escAttr(lesson.id)}" data-level="interactive">
+<body data-lesson="${escAttr(lesson.id)}" data-level="interactive"${lesson.fixture ? " data-fixture" : ""}>
 <article class="lesson">
 <header><h1>${esc(title)}</h1></header>
 
@@ -369,6 +369,32 @@ export async function build(only = []) {
   }
   const pages = await writePortal(root, courses(), facts, { title: CURRICULUM.title });
   return { built: n, portal: pages.length, errors };
+}
+
+/** Test pages (tests/fixtures/pages/*.md) rendered with the real renderLesson into fixtures-out/ (gitignored,
+ *  outside content/, not a dot-folder: the dev server refuses those). Not part of build(); smoke calls this. */
+export async function buildFixtures() {
+  const dir = path.join(root, "tests/fixtures/pages");
+  const outDir = path.join(root, "fixtures-out");
+  await rm(outDir, { recursive: true, force: true });
+  await mkdir(outDir, { recursive: true });
+  const errors = [];
+  let built = 0;
+  const files = (await readdir(dir).catch(() => [])).filter(f => f.endsWith(".md")).sort();
+  for (const f of files) {
+    const src = `tests/fixtures/pages/${f}`;
+    try {
+      const text = await readFile(path.join(dir, f), "utf8");
+      const { meta } = parseSource(text);
+      const lesson = { id: meta.id, title: meta.title, src, topic: { title: "Fixtures" }, fixture: true };
+      await writeFile(path.join(outDir, `${meta.id}.html`), renderLesson(text, lesson));
+      built++;
+    } catch (e) {
+      if (!(e instanceof SourceError)) throw e;
+      errors.push(`${src}:${e.line}  ${e.message}`);
+    }
+  }
+  return { built, errors };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -14,11 +14,16 @@ applyTheme();
 
 async function main() {
   const id = document.body.dataset.lesson;
-  const lesson = id ? findLesson(id) : null;
+  const fixture = "fixture" in document.body.dataset; // test page outside the manifest: no chrome, no progress
+  const lesson = fixture ? { id } : id ? findLesson(id) : null;
   const article = document.querySelector("article.lesson");
   if (!lesson || !article) { console.error("boot: body[data-lesson] does not match the manifest"); return; }
-  const { prev, next, index, total } = neighbours(id);
+  let prev = null, next = null;
   const href = (l) => l.path;
+
+  if (!fixture) {
+  let index, total;
+  ({ prev, next, index, total } = neighbours(id));
 
   // --- Topbar
   const crumb = `${lesson.topic.title} › ${lesson.section.title} › ${lesson.id}`;
@@ -47,6 +52,7 @@ async function main() {
     ? h("a", { class: `${cls}`, href: href(l) }, h("span", { class: "dir" }, dir), h("span", { class: "title" }, `${l.id}. ${l.title}`))
     : h("a", { class: `${cls} disabled`, href: "#" }, h("span", { class: "dir" }, dir), h("span", { class: "title" }, dir.startsWith("←") ? "(start of curriculum)" : "(end of curriculum)"));
   article.appendChild(h("footer", { class: "lesson-footer" }, card(prev, "← Previous", "prev-card"), card(next, "Next →", "next-card next")));
+  }
 
   // --- Prism
   const { default: Prism } = await import("/assets/vendor/prism.js");
@@ -56,7 +62,7 @@ async function main() {
   const blocks = [...article.querySelectorAll(":scope > section.block")];
   const counts = {};
   for (const b of blocks) counts[b.dataset.block] = (counts[b.dataset.block] || 0) + 1;
-  touchLesson(id, counts);
+  if (!fixture) touchLesson(id, counts);
   const ctx = { lesson, Prism };
   for (const b of blocks) {
     const type = b.dataset.block;
@@ -89,12 +95,13 @@ async function main() {
   });
 
   // --- Keyboard: J/K or arrows for next/prev (outside inputs)
-  document.addEventListener("keydown", (e) => {
+  if (!fixture) document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea, select, .st, .card, [contenteditable]")) return;
     if ((e.key === "j" || e.key === "ArrowRight") && next) location.href = href(next);
     if ((e.key === "k" || e.key === "ArrowLeft") && prev) location.href = href(prev);
   });
 
+  if (fixture) return;
   // Completion hint
   const st = lessonStatus(load(), id, [...article.querySelectorAll('section.block[data-block="exercise"]')].map(b => b.id));
   if (st.total) document.querySelector(".lesson-id")?.append(` · ${st.passed}/${st.total} exercises passed`);
