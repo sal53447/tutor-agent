@@ -128,7 +128,7 @@ Nice to have: the curriculum-indexer lists each lesson's concept ids in INDEX.md
 
 Nobody has to remember. The gate tells the author on the next `npm run check`.
 
-**Is `blocks[]` worth it on day one?** `checks[]` is: mastery, diagnosis and #11 all depend on it. `blocks[]` only buys two things: the tutor can point at the exact teaching block, and the path can skip within a lesson. If the PM wants the smallest first step, make `checks` required and `blocks` optional (validated when present). The M1–M2 file already has both, so it costs nothing now. I would keep both.
+**Is `blocks[]` worth it on day one?** `checks[]` is: mastery, diagnosis and #11 all depend on it. `blocks[]` only buys two things: the tutor can point at the exact teaching block, and the path can skip within a lesson. The M1–M2 file already has both, so it costs nothing now. **My recommendation is the PoC as it stands:** empty `blocks` is an error, and empty `checks` is a warning (as in §3). A concept can be taught before an exercise for it exists. A smaller first step would make `blocks` optional (validated when present) and `checks` required. In the PoC that swap is 2 lines and 2 test expectations, and the final file passes either way, so it is the PM's call.
 - **For Pouyan:** nothing new to learn. It is plain JSON next to the manifest.
 
 ## 6. Open risks

@@ -41,6 +41,8 @@ Block and card ids are read through build.mjs `lessonFacts`, not a second parser
   - A written `taught` entry needs at least one block. This is an error, as in the PoC today.
   - A taught concept with no check in any written lesson is **an error**, not a warning. Checks may sit in a later lesson than the one that first teaches the concept.
 
+  The educator ([§5](educator.md#5-what-it-costs)) would keep it a warning, as in the PoC. I'm overruling that: a concept with no check can never count as mastered, so the tutor and #11 silently skip it. Pouyan can reverse this at build time.
+
   The PoC currently has that second rule as a warning. Changing it is 2 lines plus 2 test expectations, and the final file passes either way ([note](test-engineer.md)).
 - **validate imports build.mjs** (about 50 ms, renderer libraries loaded). It is acceptable now. If it ever matters, `parseSource` and `lessonFacts` move to `scripts/lib/source.mjs`.
 - **For Pouyan:** nothing new to learn. It is plain JSON and plain JS, with no new dependency.
