@@ -40,7 +40,7 @@ function savedTheme() {
 }
 
 /** The theme in effect: the explicit data-theme, else the OS preference. */
-function effectiveTheme() {
+export function effectiveTheme() {
   const set = document.documentElement.dataset.theme;
   if (set === "light" || set === "dark") return set;
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";

@@ -92,6 +92,11 @@ for (const [pkg, file] of [
   await copyFile(path.join(root, "node_modules", "@fontsource", pkg, "files", file), path.join(fontsOut, file));
 }
 
+// OFL licences travel with the font files.
+for (const pkg of ["inter", "jetbrains-mono"]) {
+  await copyFile(path.join(root, "node_modules", "@fontsource", pkg, "LICENSE"), path.join(fontsOut, `LICENSE-${pkg}.txt`));
+}
+
 const versions = {};
 for (const dep of ["prismjs", "sucrase", "react", "react-dom", "@fontsource/inter", "@fontsource/jetbrains-mono"]) versions[dep] = require(`${dep}/package.json`).version;
 await writeFile(path.join(out, "VERSIONS.json"), JSON.stringify(versions, null, 2) + "\n");
