@@ -15,6 +15,12 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("progress store", () => {
+  it("does not write on fixture pages", () => {
+    vi.stubGlobal("document", { body: { dataset: { fixture: "" } } });
+    P.recordBlock("fx-01", true);
+    expect(localStorage.getItem(P.KEY)).toBeNull();
+  });
+
   it("starts empty", () => {
     expect(P.load()).toEqual({ version: 3, lessons: {}, blocks: {}, cards: {} });
   });

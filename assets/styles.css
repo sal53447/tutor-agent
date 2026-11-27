@@ -566,6 +566,7 @@ section.block[data-block="playground"] > .tag,
 section.block[data-block="exercise"] > .tag,
 section.block[data-block="stepper"] > .tag,
 section.block[data-block="diagram"] > .tag,
+section.block[data-block="plot"] > .tag,
 section.block[data-block="recall"] > .tag {
   font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; color: var(--fg-faint); margin-bottom: 0.4rem;
 }
@@ -575,6 +576,7 @@ section.block[data-block="playground"],
 section.block[data-block="exercise"],
 section.block[data-block="stepper"],
 section.block[data-block="diagram"],
+section.block[data-block="plot"],
 section.block[data-block="recall"] {
   background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem 1.25rem;
 }
@@ -727,3 +729,22 @@ section.block[data-block="recall"] dl[hidden] { display: none; }
   article.lesson { padding: 1.5rem 1rem 4rem; }
   .sb-toolbar .badge { margin-left: 0; }
 }
+
+.math-display { overflow-x: auto; overflow-y: hidden; margin: 0.75rem 0; }
+
+/* ---------- plot ---------- */
+.plot-board {
+  width: 100%; max-width: 640px; aspect-ratio: 16 / 10; box-sizing: border-box;
+  background: var(--card); border: 1px solid var(--line); border-radius: 6px; margin: 0.5rem 0 0;
+}
+.plot-board .JXGtext { font-family: var(--mono); }
+.plot-params, .plot-readouts {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem;
+  margin: 0.6rem 0 0; font-family: var(--mono); font-size: 0.85rem; color: var(--fg-dim);
+}
+.plot-param { display: inline-flex; align-items: center; gap: 0.5rem; }
+.plot-param input[type=range] { width: 9rem; accent-color: var(--acc); }
+.plot-value { min-width: 3.5ch; color: var(--fg); }
+.plot-readout { display: inline-flex; gap: 0.5rem; }
+.plot-readout output { color: var(--fg); font-weight: 600; }
+section.block[data-block="plot"] .caption { font-size: 0.85rem; color: var(--fg-dim); margin: 0.25rem 0 0; }

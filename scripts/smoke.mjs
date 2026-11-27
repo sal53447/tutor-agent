@@ -13,6 +13,12 @@
 //     "2 due" chip, Continue card → second lesson, "1 of N" lessons in the course stats, Progress recent row + Retry link
 //   - Progress buttons: Export (progress.json download), Import (round trip), bad import (alert, store unchanged), Reset
 //   - 390px wide: no horizontal scroll on any portal page
+// Fixture pages (always run): buildFixtures() renders tests/fixtures/pages/*.md to fixtures-out/, then each page
+//   - 1100px: no widget errors; KaTeX inline + display rendered, stylesheet loaded (font KaTeX_Main)
+//   - every plot: board drawn, sliders move by arrow keys, readouts stay finite and change
+//   - light and dark: the first function line's stroke equals --acc (live toggle, no redraw)
+//   - 390px: no horizontal page scroll, plot tick labels ≥ 11px, the long display formula scrolls in its box
+// Lessons: plot blocks get the same plot check as fixtures.
 //
 //   npm run smoke                       everything (~1–2 min)
 //   npm run smoke -- 1f 2c              only those lesson ids
@@ -116,6 +122,21 @@ for (const theme of ["light", "dark"]) {
 }
 console.log(`portal: ${portalUrls.length} pages × 2 themes`);
 
+// 1b. review page: if a card has math, the KaTeX stylesheet is added at runtime and applied.
+// Conditional: no real recall card has math today, so this branch only runs once one does.
+{
+  const c = await portalCtx();
+  await inPortal(c, "/review.html", async (page) => {
+    await page.locator("select").selectOption("all");
+    await page.locator("button", { hasText: "Start" }).click();
+    if (!(await page.locator("#review-deck .katex").count())) return;
+    if (!(await page.locator('link[href="/assets/vendor/katex/katex.min.css"]').count())) fail("/review.html", "math card but no KaTeX stylesheet link");
+    const font = await page.locator("#review-deck .katex").first().evaluate(el => getComputedStyle(el).fontFamily);
+    if (!font.includes("KaTeX_Main")) fail("/review.html", `review math font-family is "${font}"`);
+  });
+  await c.close();
+}
+
 // 2. seeded progress, built from the real first two lessons
 const course = courses()[0];
 const [L1, L2] = course.lessons;
@@ -202,6 +223,113 @@ for (const url of portalUrls) {
 console.log("portal: phone width ok");
 for (const c of [sc, dc, pc]) await c.close();
 
+// --- plots: shared by fixture pages and real lessons
+// Every plot draws its board with tick labels on both axes inside it, every readout is a finite
+// number, and two ArrowRight presses on each slider (ArrowLeft when it already sits at its max)
+// change a readout or the first function graph's path.
+async function checkPlots(page, where) {
+  const plots = await page.locator('section.block[data-block="plot"]').all();
+  for (const pl of plots) {
+    const id = await pl.getAttribute("id");
+    await pl.locator(".plot-board svg").first().waitFor({ timeout: 8000 });
+    const ticks = await pl.evaluate((el) => {
+      const box = el.querySelector(".plot-board").getBoundingClientRect();
+      const inside = (axis) => [...el.querySelectorAll(`.plot-board .plot-tick-${axis}`)].filter((t) => {
+        if (!t.textContent.trim() || getComputedStyle(t).visibility === "hidden") return false;
+        const r = t.getBoundingClientRect();
+        return r.width > 0 && r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom;
+      }).length;
+      return { x: inside("x"), y: inside("y") };
+    });
+    for (const axis of ["x", "y"]) if (!ticks[axis]) fail(where, `plot #${id}: no ${axis}-axis tick label inside the board`);
+    const fnPath = () => pl.evaluate((el) => el.querySelector(".plot-fn")?.getAttribute("d") ?? null);
+    const outs = pl.locator(".plot-readouts output");
+    const read = async () => (await outs.allTextContents()).map(t => t.trim());
+    const finite = (vals, when) => {
+      for (const v of vals) if (!Number.isFinite(Number(v)) || v === "") fail(where, `plot #${id}: readout "${v}" is not a finite number ${when}`);
+    };
+    let before = await read();
+    finite(before, "at load");
+    for (const slider of await pl.locator(".plot-params input[type=range]").all()) {
+      const name = await slider.getAttribute("aria-label");
+      const v0 = await slider.inputValue(), d0 = await fnPath();
+      await slider.focus();
+      for (const key of ["ArrowRight", "ArrowRight"]) await page.keyboard.press(key);
+      if ((await slider.inputValue()) === v0) for (const key of ["ArrowLeft", "ArrowLeft"]) await page.keyboard.press(key);
+      if ((await slider.inputValue()) === v0) { fail(where, `plot #${id}: slider ${name} does not move with the arrow keys`); continue; }
+      const after = await read();
+      finite(after, `after moving ${name}`);
+      const readoutMoved = after.some((v, i) => v !== before[i]), curveMoved = d0 !== null && (await fnPath()) !== d0;
+      if (!readoutMoved && !curveMoved) fail(where, `plot #${id}: moving ${name} changed no readout and not the first curve`);
+      before = after;
+    }
+  }
+  return plots.length;
+}
+
+// --- fixture pages: test pages outside the manifest (tests/fixtures/pages → fixtures-out/), always run
+// 1100px: no widget errors, KaTeX rendered (inline + display) with its stylesheet, plots pass checkPlots,
+// the first function line follows a live light/dark toggle (stroke = --acc); 390px: no horizontal page scroll,
+// plot tick labels ≥ 11px, the long display formula scrolls inside its own box.
+const { buildFixtures } = await import(pathToFileURL(path.join(root, "scripts", "build.mjs")));
+const { readdir } = await import("node:fs/promises");
+let fixtureIds = [];
+try {
+  const fx = await buildFixtures();
+  for (const e of fx.errors) fail("fixtures", e);
+  fixtureIds = (await readdir(path.join(root, "fixtures-out"))).filter(f => f.endsWith(".html")).map(f => f.slice(0, -5)).sort();
+} catch (e) { fail("fixtures", e.message); }
+for (const id of fixtureIds) {
+  const url = `/fixtures-out/${id}.html`;
+  await withPage(url, async (page) => {
+    const summary = [];
+    // widgets mount asynchronously; the plot board is the last thing to appear
+    await page.waitForFunction(() => [...document.querySelectorAll('section.block[data-block="plot"]')].every(b => b.querySelector(".plot-board svg, .widget-error")));
+    for (const b of await page.locator(".widget-error").allTextContents()) fail(id, "widget error: " + b);
+    const katex = await page.locator(".katex").count(), display = await page.locator(".math-display .katex").count();
+    if (katex < 1 || display < 1) fail(id, `math: ${katex} .katex, ${display} .math-display .katex (want ≥ 1 each)`);
+    else {
+      const font = await page.locator(".katex").first().evaluate(el => getComputedStyle(el).fontFamily);
+      if (!font.includes("KaTeX_Main")) fail(id, `math: .katex font-family is "${font}", KaTeX stylesheet not loaded`);
+    }
+    const plots = await checkPlots(page, id);
+    if (plots) {
+      summary.push("plot");
+      for (const theme of ["light", "dark"]) {
+        const [stroke, acc] = await page.evaluate(async (theme) => {
+          document.documentElement.dataset.theme = theme;
+          await new Promise(r => setTimeout(r, 150)); // JSXGraph's 100ms colour transition
+          const probe = document.body.appendChild(Object.assign(document.createElement("span"), { style: "color: var(--acc)" }));
+          const acc = getComputedStyle(probe).color;
+          probe.remove();
+          const fn = document.querySelector(".plot-fn");
+          return [fn ? getComputedStyle(fn).stroke : null, acc];
+        }, theme);
+        if (stroke !== acc) fail(id, `plot [${theme}]: function line stroke ${stroke}, want --acc ${acc}`);
+      }
+    }
+    if (katex) summary.push("math");
+    console.log(`${id} ok${summary.length ? " — " + summary.join(", ") : ""}`);
+  });
+}
+if (fixtureIds.length) {
+  const fc = await portalCtx({ viewport: { width: 390, height: 844 } });
+  for (const id of fixtureIds) {
+    const url = `/fixtures-out/${id}.html`;
+    await inPortal(fc, url, async (page) => {
+      await page.waitForFunction(() => [...document.querySelectorAll('section.block[data-block="plot"]')].every(b => b.querySelector(".plot-board svg, .widget-error")));
+      const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (w > 390) fail(id + " [390px]", `scrollWidth ${w} > 390`);
+      const small = await page.locator(".plot-board .JXGtext").evaluateAll(els => els.map(e => parseFloat(getComputedStyle(e).fontSize)).filter(px => !(px >= 11)));
+      if (small.length) fail(id + " [390px]", `${small.length} plot tick labels under 11px (${small.slice(0, 3).join(", ")})`);
+      const scrolls = await page.locator(".math-display").evaluateAll(els => els.some(e => e.scrollWidth > e.clientWidth));
+      if (await page.locator(".math-display").count() && !scrolls) fail(id + " [390px]", "no .math-display scrolls sideways (the long formula should)");
+    });
+  }
+  await fc.close();
+  console.log(`fixtures: ${fixtureIds.length} page${fixtureIds.length === 1 ? "" : "s"} at 1100px (light/dark) and 390px`);
+}
+
 // --- lessons
 const lessons = allLessons().filter(l => !only.length || only.includes(l.id));
 for (const l of lessons) {
@@ -255,6 +383,7 @@ for (const l of lessons) {
       await rc.locator("button", { hasText: "Good" }).click();
       summary.push("recall");
     }
+    if (await checkPlots(page, l.id)) summary.push("plot");
     const diagrams = await page.locator('section.block[data-block="diagram"] svg').count();
     if (diagrams) summary.push(`diagram×${diagrams}`);
     console.log(`${l.id} ok${summary.length ? " — " + summary.join(", ") : ""}`);

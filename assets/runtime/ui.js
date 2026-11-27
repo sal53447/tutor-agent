@@ -30,6 +30,17 @@ export function toast(msg) {
   t._hideTimer = setTimeout(() => t.classList.remove("show"), 1500);
 }
 
+const KATEX_HREF = "/assets/vendor/katex/katex.min.css";
+
+/** Adds the KaTeX stylesheet link unless the page already has it (review.html is generated without it). */
+export function ensureKatexCss(doc = document) {
+  if ([...doc.querySelectorAll('link[rel="stylesheet"]')].some(l => l.getAttribute("href") === KATEX_HREF)) return;
+  const link = doc.createElement("link");
+  link.rel = "stylesheet";
+  link.href = KATEX_HREF;
+  doc.head.appendChild(link);
+}
+
 const THEME_KEY = "curriculum-theme";
 
 function savedTheme() {

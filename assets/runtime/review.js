@@ -2,7 +2,7 @@
 // are due, and runs them as one deck. Filter by topic with ?topic=<slug>.
 
 import { allLessons } from "/assets/manifest.js";
-import { h, applyTheme } from "./ui.js";
+import { h, applyTheme, ensureKatexCss } from "./ui.js";
 import { load, isCardDue } from "./progress.js";
 import { fillNav } from "./portal.js";
 import { cardsOf, deck } from "./widgets/recall.js";
@@ -35,6 +35,7 @@ const p = load();
   if (pd) { try { fillNav(p, JSON.parse(pd.textContent)); } catch (e) { console.error("review: nav failed", e); } for (const el of document.querySelectorAll("[data-slot]")) el.dataset.filled = ""; }
 }
 const all = await collect();
+if (all.some(c => /class="katex/.test(c.q + c.a))) ensureKatexCss();
 const seen = all.filter(c => p.cards[c.id]);
 const due = all.filter(c => isCardDue(p, c.id));
 const dueSeen = due.filter(c => p.cards[c.id]);

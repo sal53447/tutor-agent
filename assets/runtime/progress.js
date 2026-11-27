@@ -55,6 +55,8 @@ export function load() {
 }
 
 export function save(p) {
+  // Fixture pages (body[data-fixture]) must not write the learner's real progress.
+  if (globalThis.document?.body?.dataset?.fixture !== undefined) return p;
   const s = storage();
   if (s) s.setItem(KEY, JSON.stringify(p));
   return p;
