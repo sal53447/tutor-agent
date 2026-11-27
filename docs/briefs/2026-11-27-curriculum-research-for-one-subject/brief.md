@@ -49,8 +49,9 @@ lessons inside each module. Module by module:
 
 - **Engineering judgement vs interview prep.** The plan leans to engineering: the warehouse
   project, "when no fast algorithm exists" (d6e), and pattern recognition (d7a). An interview goal
-  would want more NeetCode-style volume in M7 and possibly balanced-tree internals. This is
-  Pouyan's call. It mainly changes M7, so it doesn't block approving M1–M3.
+  would want more NeetCode-style volume in M7 and possibly balanced-tree internals.
+  **Decided 2026-11-27 (#15): interview-ready.** M1–M3 stay as planned. Before M4 and M7 are
+  written, the educator revises them for this goal (see "Still open").
 - **Structure spine vs pattern spine.** Organised by structure, with patterns inside. This makes
   the prerequisites clean and fits the concept map (#5). The cost is that patterns are spread over
   several modules, and d7a pulls them back together.
@@ -81,7 +82,10 @@ lessons inside each module. Module by module:
 
 ## Still open
 
-- **Interview-ready or engineering judgement?** Raised as question card #15.
-  The default, if no answer comes, is the plan as written (engineering).
+- **Goal decided: interview-ready** (#15). What [educator.md](educator.md) says this changes:
+  - M7 gets NeetCode-style volume: timed, unlabelled problem sets by pattern.
+  - d4b may teach balanced-tree internals instead of intuition only.
+  - d6e and the `wlog` project may shrink in weight.
+  This is a revision task for the educator before M4 is written. It doesn't block M1–M3.
 - The three licence checks above. They only matter if we decide to adapt text instead of writing
   fresh.
