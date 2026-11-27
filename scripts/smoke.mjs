@@ -1,5 +1,5 @@
 // Headless end-to-end check of the real pages in Chrome (via playwright-core + the installed
-// Google Chrome). Starts the dev server on a spare port, then for every lesson (or the ones given):
+// Google Chrome, or the binary named by $CHROME). Starts the dev server on a spare port, then for every lesson (or the ones given):
 //   - page loads with no console errors / uncaught exceptions / .widget-error elements
 //   - topbar, prev/next and footer are rendered by boot.js
 //   - each playground: Run → status is not "error"
@@ -12,6 +12,7 @@
 //   npm run smoke                       everything (~1–2 min)
 //   npm run smoke -- 1f 2c              only those lesson ids
 //   npm run smoke -- --headed           watch it
+//   CHROME=<path> npm run smoke         use that Chromium binary instead of Google Chrome
 
 import { spawn } from "node:child_process";
 import path from "node:path";
@@ -31,7 +32,10 @@ const BASE = `http://localhost:${PORT}`;
 const server = spawn(process.execPath, [path.join(root, "scripts", "dev.mjs")], { env: { ...process.env, PORT: String(PORT) }, stdio: "ignore" });
 await new Promise(r => setTimeout(r, 400));
 
-const browser = await chromium.launch({ channel: "chrome", headless: !headed });
+// CHROME=<path> runs a specific Chromium binary (e.g. Playwright's cached one on servers without Google Chrome).
+const browser = await chromium.launch(process.env.CHROME
+  ? { executablePath: process.env.CHROME, headless: !headed }
+  : { channel: "chrome", headless: !headed });
 const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
 ctx.setDefaultTimeout(8000);
 const failures = [];
