@@ -83,4 +83,9 @@ describe("progress store", () => {
     expect(P.load().lessons["3a"].read).toBeTruthy();
     expect(() => P.importJSON('{"version":2}')).toThrow();
   });
+
+  it("load survives a throwing localStorage", () => {
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw new Error("denied"); } });
+    expect(P.load()).toEqual(P.empty());
+  });
 });
