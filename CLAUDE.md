@@ -39,10 +39,10 @@ npm test              # vitest
 
 | file | role |
 |---|---|
-| `assets/manifest.js` | **The registry.** `topics[].sections[].lessons[]`. A lesson not listed here doesn't exist. Ids (`d1b`) are permanent; block ids `d1b-NN` and progress hang off them. |
+| `assets/manifest.js` | **The registry.** `topics[].sections[].lessons[]` (UI: course, module, lesson) with course metadata (`pitch`, `level`, `outcomes`, `prerequisites`) and lesson `minutes`; `courses()` derives the rest. A lesson not listed here doesn't exist. Ids (`d1b`) are permanent; block ids `d1b-NN` and progress hang off them. |
 | `src/<topic>/<section>/<id>-<slug>.md` | Lesson sources: the only thing content creators edit. |
 | `scripts/build.mjs` | Source → page. The only writer of lesson HTML. |
-| `assets/runtime/` | `boot.js` page entry; `widgets/` stepper (queue/chain/timeline/array), diagram, playground, exercise, recall; `sandbox.js` + `harness.js` code execution; `progress.js` localStorage progress. |
+| `assets/runtime/` | `boot.js` page entry; `widgets/` stepper (queue/chain/timeline/array), diagram, playground, exercise, recall; `sandbox.js` + `harness.js` code execution; `progress.js` localStorage progress; `portal.js` + `stats.js` fill the generated portal pages (home, course, module, progress, review; `scripts/portal.mjs`) from progress. |
 | `scripts/validate.mjs`, `run-snippets.mjs`, `smoke.mjs` | The gates. |
 | `INDEX.md` | Concept map of lessons. The tutor navigates by it. Refresh with `curriculum-indexer`. |
 

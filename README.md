@@ -15,7 +15,7 @@ Each lesson is a page of **blocks**:
 | review | what bites in production or in an interview |
 | recall | flashcards; `review.html` gathers the ones that are due across all lessons |
 
-Progress lives in your browser. Export it (Index → Export) to `progress/progress.json` and the tutor agent can see where you are.
+Progress lives in your browser. Export it (Progress → Export) to `progress/progress.json` and the tutor agent can see where you are.
 
 ## Run it
 
