@@ -17,13 +17,14 @@ import YAML from "yaml";
 import katex from "katex";
 import { esc, escAttr, jsonScript } from "./lib/escape.mjs";
 import { writePortal } from "./portal.mjs";
+import { plotSpecErrors, compilePlot, plotEvalErrors } from "../assets/runtime/plot-spec.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const manifestURL = pathToFileURL(path.join(root, "assets", "manifest.js"));
 
-export const BLOCK_TYPES = ["concept", "bridge", "diagram", "stepper", "playground", "exercise", "review", "recall"];
+export const BLOCK_TYPES = ["concept", "bridge", "diagram", "stepper", "playground", "exercise", "review", "recall", "plot"];
 const CALLOUT_TAGS = { py: "Python", warn: "Gotcha", good: "Do", bad: "Don't", review: "Review" };
-const DEFAULT_TAGS = { bridge: "Python bridge", review: "Code review", diagram: "Mechanism", stepper: "Step through", playground: "Try it", exercise: "Exercise", recall: "Recall" };
+const DEFAULT_TAGS = { bridge: "Python bridge", review: "Code review", diagram: "Mechanism", stepper: "Step through", playground: "Try it", exercise: "Exercise", recall: "Recall", plot: "Explore" };
 const LANG_ALIAS = { js: "javascript", ts: "typescript", py: "python", sh: "bash", "": "none" };
 const RUN_LANGS = ["js", "ts", "jsx", "tsx"];
 
@@ -191,6 +192,17 @@ function renderBlockBody(b, lessonId) {
       case "diagram": {
         inner = tag + script(json(one("json", true)));
         if (rest.trim()) inner += `<p class="caption">${inline(rest)}</p>\n`;
+        break;
+      }
+      case "plot": {
+        const spec = json(one("json", true));
+        const [bad] = plotSpecErrors(spec);
+        if (bad) fail(bad);
+        let compiled;
+        try { compiled = compilePlot(spec); } catch (e) { fail(e.message); }
+        const [evalBad] = plotEvalErrors(spec, compiled);
+        if (evalBad) fail(evalBad);
+        inner = tag + (rest.trim() ? `<p class="caption">${inline(rest)}</p>\n` : "") + script(spec);
         break;
       }
       case "stepper": {

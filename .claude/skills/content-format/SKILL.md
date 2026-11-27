@@ -97,6 +97,36 @@ One sentence: what the picture proves (becomes the caption).
 ````
 Node `kind`: `box` | `pill` (state) | `cyl` (store) | `note`. Use `\n` in a label for two lines. Keep it to ≤10 nodes and ≤7 per row. Set `"direction": "right"` for pipelines.
 
+### plot: a chart the learner can move
+
+Sliders, fixed data points, curves and live numbers. Prose before the fence is the caption (Markdown, math allowed). Exactly one `json` fence. The tag defaults to `Explore`. A plot records no progress.
+
+````markdown
+::: plot #09
+Move $m$ and $b$ until the MSE stops falling.
+```json
+{ "x": [0, 7], "y": [0, 9],
+  "points": [[1, 1.8], [2, 3.1], [3, 3.9], [4, 5.2], [5, 5.8], [6, 7.1]],
+  "params": { "m": { "min": -1, "max": 3, "step": 0.05, "value": 0.5 },
+              "b": { "min": -2, "max": 4, "step": 0.1, "value": 0 } },
+  "fns": [ { "fn": "m * x + b" } ],
+  "residuals": true,
+  "readouts": [ { "label": "MSE", "expr": "points.reduce((s, [x, y]) => s + (y - (m * x + b)) ** 2, 0) / points.length" } ] }
+```
+:::
+````
+
+| key | required | meaning |
+|---|---|---|
+| `x`, `y` | yes | `[min, max]` visible ranges, `min < max` |
+| `points` | one of `points`/`fns` | `[[x, y], ...]` fixed data points |
+| `fns` | one of `points`/`fns` | `[{ "fn": "<JS expression of x and the params>" }]` curves |
+| `params` | no | `{ name: { min, max, step, value } }`: one slider each; `name` is a JS identifier, not `x` or `points`; `min <= value <= max`, `step > 0` |
+| `residuals` | no | `true` draws a dashed segment from each point to `fns[0]` |
+| `readouts` | no | `[{ "label", "expr": "<JS expression of points and the params>" }]`, shown as numbers |
+
+Unknown keys are a build error. A plot spec is code (`fn` and `expr` run through `new Function`), so keep them to expressions. The build runs every `fn` (at 9 values of x) and every `expr` once with the initial slider values: a typo, a non-numeric readout, or a `fn` that is never finite fails the build with the block's line.
+
 ### stepper: something that changes over time (the main DSA tool)
 ````markdown
 ::: stepper #02 kind=array
