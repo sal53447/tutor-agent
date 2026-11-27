@@ -37,7 +37,11 @@ Block and card ids are read through build.mjs `lessonFacts`, not a second parser
 ## Trade-offs
 
 - **Two files per lesson.** The author edits the lesson and its concept entries, which is 2–5 small objects. The cost is a few hundred tokens per lesson. The gate enforces it, so nobody has to remember ([cost](educator.md#5-what-it-costs)).
-- **`blocks[]` is the optional part.** `checks[]` is required: mastery, diagnosis and #11 all depend on it. `blocks[]` only buys "point at the exact teaching block" and "skip within a lesson". The educator recommends keeping both, since M1–M2 already has them. **My call: keep both.** Block numbers are append-only, so upkeep is low, and the gate catches a removed id.
+- **`blocks[]` is the optional part.** `checks[]` is required: mastery, diagnosis and #11 all depend on it. `blocks[]` only buys "point at the exact teaching block" and "skip within a lesson". The educator recommends keeping both, since M1–M2 already has them. **My call: keep both.** Block numbers are append-only, so upkeep is low, and the gate catches a removed id. In the checks this means two things:
+  - A written `taught` entry needs at least one block. This is an error, as in the PoC today.
+  - A taught concept with no check in any written lesson is **an error**, not a warning. Checks may sit in a later lesson than the one that first teaches the concept.
+
+  The PoC currently has that second rule as a warning. Changing it is 2 lines plus 2 test expectations, and the final file passes either way ([note](test-engineer.md)).
 - **validate imports build.mjs** (about 50 ms, renderer libraries loaded). It is acceptable now. If it ever matters, `parseSource` and `lessonFacts` move to `scripts/lib/source.mjs`.
 - **For Pouyan:** nothing new to learn. It is plain JSON and plain JS, with no new dependency.
 
