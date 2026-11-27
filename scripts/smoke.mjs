@@ -160,20 +160,25 @@ await inPortal(dc, "/progress.html", async (page) => {
   const exported = path.join(dir, "progress.json");
   await dl.saveAs(exported);
 
-  await page.setInputFiles("#import-progress", exported);
+  // clear the seed first, so a due chip after the import can only come from the import
+  await page.evaluate(k => localStorage.removeItem(k), PKEY);
+  await Promise.all([page.waitForNavigation(), page.setInputFiles("#import-progress", exported)]);
   await page.waitForLoadState("networkidle");
   await page.waitForFunction(() => document.querySelector('[data-slot="nav-due"]')?.dataset.filled !== undefined);
   expect("import", "due chip after reload", await dueChip(page), "2 due");
 
-  const bad = path.join(dir, "bad.json");
-  await writeFile(bad, '{"version":2}');
   const before = await page.evaluate(k => localStorage.getItem(k), PKEY);
-  let msg = null;
-  page.once("dialog", d => { msg = d.message(); d.accept(); });
-  await page.setInputFiles("#import-progress", bad);
-  await page.waitForTimeout(500);
-  if (!msg || !msg.includes("Import failed")) fail("bad import", `dialog was ${JSON.stringify(msg)}`);
-  expect("bad import", "localStorage unchanged", await page.evaluate(k => localStorage.getItem(k), PKEY), before);
+  const notJson = path.join(dir, "notjson.txt");
+  await writeFile(notJson, "not json");
+  for (const [label, file, content] of [["wrong version", path.join(dir, "bad.json"), '{"version":2}'], ["not JSON", notJson, null]]) {
+    if (content !== null) await writeFile(file, content);
+    let msg = null;
+    page.once("dialog", d => { msg = d.message(); d.accept(); });
+    await page.setInputFiles("#import-progress", file);
+    await page.waitForTimeout(500);
+    if (!msg || !msg.includes("Import failed")) fail("bad import (" + label + ")", `dialog was ${JSON.stringify(msg)}`);
+    expect("bad import (" + label + ")", "localStorage unchanged", await page.evaluate(k => localStorage.getItem(k), PKEY), before);
+  }
 
   page.once("dialog", d => d.accept());
   await Promise.all([page.waitForNavigation(), page.click("#reset-progress")]);
