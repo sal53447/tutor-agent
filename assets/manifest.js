@@ -20,6 +20,7 @@ export const CURRICULUM = {
       outcomes: [
         "Read a loop nest and state its Big-O, including hidden costs in JS built-ins",
         "Write binary search and lower bound from the invariant, without off-by-one bugs",
+        "Replace an O(n²) pair loop with two pointers, and argue from the invariant why it misses no answer",
       ],
       prerequisites: ["Fluent programming in Python", "Enough JavaScript to read a loop", "No math beyond logarithms"],
       bridge: "Code is JavaScript (runs in the page); Python bridges where the idiom differs.",
@@ -29,6 +30,10 @@ export const CURRICULUM = {
           intro: "How to measure an algorithm, and the first one worth measuring.", lessons: [
           { id: "d1a", file: "d1a-big-o.html",          title: "Big-O by counting operations", minutes: 35 },
           { id: "d1b", file: "d1b-binary-search.html",  title: "Binary search and its invariant", minutes: 25 },
+        ]},
+        { slug: "hashing-linear", title: "Hashing and linear structures",
+          intro: "Structures that trade memory for speed, and linear scans that do in one pass what a nested loop does in n².", lessons: [
+          { id: "d2b", file: "d2b-two-pointers.html",   title: "Two pointers on arrays", minutes: 30 },
         ]},
       ],
     },
