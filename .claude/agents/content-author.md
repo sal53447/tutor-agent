@@ -30,7 +30,7 @@ Editing an existing lesson: keep every existing `#NN`. New blocks take the next 
 
 ## Content rules
 
-- The learner is an experienced Python engineer, and lessons use JavaScript. Explain *why it's correct* (invariants, the proof sketch, the recurrence) and *where it bites* (off-by-one, overflow, worst case, mutation). Skip programming basics.
+- In the DSA course, the learner is an experienced Python engineer, and lessons use JavaScript. Explain *why it's correct* (invariants, the proof sketch, the recurrence) and *where it bites* (off-by-one, overflow, worst case, mutation). Skip programming basics.
 - Python bridge (`bridge` block or `[!py]` callout) only where the idiom differs: `bisect`, `heapq`, `collections.deque`, integer division, sort stability.
 - Steppers are the main tool for algorithms. One step = one visible change. Pick the kind by what the eye should track (`array` for indices, `chain` for links/trees).
 - Exercises test the goals. Test counts (instrumented comparisons) rather than timing. Mcq distractors are real misconceptions.
