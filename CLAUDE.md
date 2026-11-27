@@ -28,7 +28,7 @@ npm install
 npm run dev           # build --watch + http://localhost:8080 (ES modules need http://)
 npm run build         # src → content
 npm run validate      # build + page contract + manifest↔source
-npm run snippets -- content/dsa/foundations/d1b-binary-search.html   # runs playgrounds/exercises in node
+npm run snippets -- d1b      # runs playgrounds/exercises in node (lesson id or html path)
 npm run smoke -- d1b  # real Chrome (or $CHROME) clicks every widget
 npm run check         # build + validate + snippets + smoke, everything
 CHROME=~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run check   # no Google Chrome installed: use Playwright's Chromium
