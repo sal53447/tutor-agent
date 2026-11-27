@@ -34,9 +34,9 @@ Spawn it with the brief. It researches, writes `src/…/<id>-<slug>.md`, and get
 
 ### 3. Checks (yours, cheap)
 ```bash
-npm run check -- <id>     # build + validate + snippets + smoke
+npm run build && npm run validate && npm run snippets -- <id> && npm run smoke -- <id>
 ```
-Snippets takes a file path, so for a single lesson run `npm run build && npm run validate && npm run snippets -- <html> && npm run smoke -- <id>`. Send failures back to the same author agent via SendMessage.
+`npm run check -- <id>` scopes only smoke; snippets in it still runs every lesson, so use the line above for one lesson and the full `npm run check` before a merge. Send failures back to the same author agent via SendMessage.
 
 ### 4. `content-reviewer`
 Spawn it with the brief's goals and the source path. Route findings:
