@@ -30,11 +30,30 @@ describe("progress store", () => {
     P.recordBlock("1f-05", true);
     P.recordBlock("1f-06", true);
     let st = P.lessonStatus(P.load(), "1f");
-    expect(st).toMatchObject({ read: false, passed: 2, total: 2, complete: false });
+    expect(st).toMatchObject({ read: false, passed: 2, total: 2, complete: true });
     expect(P.load().blocks["1f-05"].attempts).toBe(2);
     P.markRead("1f");
     st = P.lessonStatus(P.load(), "1f");
     expect(st.complete).toBe(true);
+  });
+
+  it("counts only exercise ids", () => {
+    P.recordBlock("d1b-03", true);
+    P.recordBlock("d1b-05", true);
+    P.recordBlock("d1b-08", true);
+    const st = P.lessonStatus(P.load(), "d1b", ["d1b-08", "d1b-09"]);
+    expect(st).toMatchObject({ passed: 1, total: 2, complete: false, started: true });
+  });
+
+  it("is done when every exercise passes, without the read tick", () => {
+    P.recordBlock("d1b-08", true); P.recordBlock("d1b-09", true);
+    expect(P.lessonStatus(P.load(), "d1b", ["d1b-08", "d1b-09"]).complete).toBe(true);
+  });
+
+  it("no-exercise lesson is done only by the read tick", () => {
+    expect(P.lessonStatus(P.load(), "x1a", []).complete).toBe(false);
+    P.markRead("x1a");
+    expect(P.lessonStatus(P.load(), "x1a", [])).toMatchObject({ complete: true, total: 0, passed: 0 });
   });
 
   it("complete requires read when totals are unknown", () => {

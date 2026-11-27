@@ -107,15 +107,27 @@ export function isCardDue(p, cardId, at = new Date()) {
 
 // --- Queries
 
-/** Summary for one lesson: read flag plus exercise pass count against the last known total. */
-export function lessonStatus(p, id) {
+/**
+ * Summary for one lesson. Only exercise blocks count: pass `exerciseIds` (block ids) for an exact
+ * count; without it, falls back to the stored exercise total and every passed block with the id prefix.
+ * Done = all exercises passed; the read tick only decides lessons with no exercises.
+ */
+export function lessonStatus(p, id, exerciseIds = null) {
   const l = p.lessons[id] || { read: null, opened: null, counts: {} };
   const prefix = id + "-";
-  const blocks = Object.entries(p.blocks).filter(([k]) => k.startsWith(prefix));
-  const passed = blocks.filter(([, b]) => b.passed).length;
-  const total = l.counts?.exercise ?? null;
-  const complete = !!l.read && (total === null ? true : passed >= total);
-  return { read: !!l.read, opened: !!l.opened, passed, total, complete };
+  const read = !!l.read;
+  const started = !!l.opened || Object.keys(p.blocks).some(k => k.startsWith(prefix));
+  let passed, total, complete;
+  if (Array.isArray(exerciseIds)) {
+    passed = exerciseIds.filter(b => p.blocks[b]?.passed).length;
+    total = exerciseIds.length;
+    complete = total > 0 ? passed === total : read;
+  } else {
+    passed = Object.entries(p.blocks).filter(([k, b]) => k.startsWith(prefix) && b.passed).length;
+    total = l.counts?.exercise ?? null;
+    complete = total ? passed >= total : read;
+  }
+  return { read, opened: !!l.opened, started, passed, total, complete };
 }
 
 export function exportJSON(p = load()) {

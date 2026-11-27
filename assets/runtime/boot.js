@@ -96,7 +96,7 @@ async function main() {
   });
 
   // Completion hint
-  const st = lessonStatus(load(), id);
+  const st = lessonStatus(load(), id, [...article.querySelectorAll('section.block[data-block="exercise"]')].map(b => b.id));
   if (st.total) document.querySelector(".lesson-id")?.append(` · ${st.passed}/${st.total} exercises passed`);
   document.title = `${lesson.id}. ${lesson.title} · ${CURRICULUM.title}`;
 }
