@@ -17,7 +17,8 @@ import { parseHTML, attr, classes, find, findAll, children, text, line, byTag } 
 const root = path.resolve(import.meta.dirname, "..");
 const { CURRICULUM, LEVELS, allLessons, courses } = await import(pathToFileURL(path.join(root, "assets", "manifest.js")));
 
-export const BLOCK_TYPES = ["concept", "bridge", "diagram", "stepper", "playground", "exercise", "review", "recall"];
+const KATEX_CSS = "/assets/vendor/katex/katex.min.css";
+export const BLOCK_TYPES = ["concept", "bridge", "diagram", "stepper", "playground", "exercise", "review", "recall", "plot"];
 export const EXERCISE_KINDS = ["predict", "fix", "complete", "mcq"];
 export const STEPPER_KINDS = ["queue", "chain", "timeline", "array"];
 export const CALLOUT_KINDS = ["py", "warn", "good", "bad", "review"];
@@ -108,6 +109,12 @@ for (const file of targets) {
   const links = byTag(doc, "link").map(n => attr(n, "href"));
   if (!links.includes("/assets/styles.css")) E(0, 'missing <link rel="stylesheet" href="/assets/styles.css">');
   for (const href of links) if (/^https?:/.test(href || "")) E(0, `external stylesheet ${href} — vendor it under /assets/vendor`);
+  // KaTeX stylesheet iff the page has math (visible markup, or inside JSON script text such as MCQ options)
+  const hasMath = findAll(body, n => classes(n).includes("katex")).length > 0 ||
+    byTag(doc, "script").some(n => attr(n, "type") === "application/json" && text(n).includes("katex"));
+  const hasKatexLink = links.includes(KATEX_CSS);
+  if (hasMath && !hasKatexLink) E(0, "page has math but no KaTeX stylesheet link");
+  if (!hasMath && hasKatexLink) E(0, "KaTeX stylesheet linked but the page has no math");
   if (!byTag(doc, "title").length) W(0, "missing <title>");
 
   // scripts: exactly one, the boot module
@@ -212,6 +219,11 @@ for (const file of targets) {
         if (!children(b).some(c => classes(c).includes("caption"))) W(b, "diagram has no <p class=\"caption\">");
         break;
       }
+      case "plot": {
+        const js = children(b).filter(c => c.tagName === "script" && attr(c, "type") === "application/json");
+        if (js.length !== 1) E(b, `plot needs exactly one <script type="application/json"> child (found ${js.length})`);
+        break;
+      }
       case "recall": {
         const dts = findAll(b, n => n.tagName === "dt");
         const dds = findAll(b, n => n.tagName === "dd");
@@ -225,7 +237,7 @@ for (const file of targets) {
   const need = (type, min, msg) => { if ((counts[type] || 0) < min) (strict ? E : W)(body, msg); };
   need("exercise", 1, "lesson has no exercise block");
   need("recall", 1, "lesson has no recall block");
-  if (!(counts.stepper || counts.diagram)) (strict ? E : W)(body, "lesson has no visual (stepper or diagram)");
+  if (!(counts.stepper || counts.diagram || counts.plot)) (strict ? E : W)(body, "lesson has no visual (stepper, diagram or plot)");
   if (strict && (counts.exercise || 0) < 3) W(body, "interactive lessons should have ≥3 exercises");
   if (!counts.bridge && !findAll(article, n => classes(n).includes("py")).length) W(body, "no Python bridge anywhere in the lesson");
 
