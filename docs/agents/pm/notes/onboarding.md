@@ -13,8 +13,7 @@ truth; read it first.
 
 ## Branch
 - The project is on **`main`**. On 2026-11-27 `dsa-platform` was fast-forwarded into `main` and deleted, both locally and on GitHub (Pouyan). No other branches exist.
-- `main` still holds the first version: 53 static HTML lessons on JS/TS/Express/React/Next.js. On
-  `dsa-platform` they sit in `archive/` and are out of the build. Don't revive them unless asked.
+- The first version (53 static HTML lessons on JS/TS/Express/React/Next.js) sits in `archive/`, out of the build. Don't revive it unless asked.
 - The repo is **public** on GitHub, by Pouyan's choice. Keep secrets and personal data out.
 
 ## Run and test
