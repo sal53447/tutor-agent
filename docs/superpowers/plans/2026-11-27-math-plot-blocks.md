@@ -76,22 +76,22 @@ summary: Card #3 implementation plan in 6 tasks: KaTeX math in the build, the `:
   - `math only in an mcq option gets the stylesheet`: mcq with `- [x] $O(\\log n)$` and `- [ ] linear` → link present.
   - `math in a hint and an explain fence gets the stylesheet` (exercise kind=complete with ```` ```hint ```` containing `$n$`).
   - `bad TeX fails with line and block`: block starting on line 4 with `$\\frac{1}{$` → throws matching `/#01 concept: math: .*\\frac\{1\}\{/` and `e.line === 4`.
-  - `pages without math are unchanged`: `renderLesson(SRC, lesson)` (fixture from `tests/fixtures/lesson-src.mjs`) has no `katex`; and its output equals a snapshot taken **before** the change: save it first with `git stash`-free method: in Step 3 run `node -e` to write `tests/fixtures/lesson-src.expected.html` from the current `renderLesson(SRC, …)` and commit it with this task; the test compares to it.
+  - `pages without math are unchanged`: `renderLesson(SRC, lesson)` (fixture from `tests/fixtures/lesson-src.mjs`) has no `katex` and equals `tests/fixtures/lesson-src.expected.html` (the baseline recorded in Step 3, before build.mjs changes).
 
-- [ ] **Step 3: Record the byte-identity baseline** (before touching build.mjs): `node --input-type=module -e 'import {renderLesson} from "./scripts/build.mjs"; import {SRC} from "./tests/fixtures/lesson-src.mjs"; import fs from "node:fs"; fs.writeFileSync("tests/fixtures/lesson-src.expected.html", renderLesson(SRC, {id:"x1a",title:"T",src:"src/x.md",topic:{title:"Topic"}}))'`. Also `npm run build && cp -r content /tmp/../$SCRATCH/content-before` (any scratch dir) for the whole-site diff in Step 7.
+- [ ] **Step 3: Record the byte-identity baseline** (before touching build.mjs): `node --input-type=module -e 'import {renderLesson} from "./scripts/build.mjs"; import {SRC} from "./tests/fixtures/lesson-src.mjs"; import fs from "node:fs"; fs.writeFileSync("tests/fixtures/lesson-src.expected.html", renderLesson(SRC, {id:"x1a",title:"T",src:"src/x.md",topic:{title:"Topic"}}))'`. Also `npm run build && cp -r content "$SCRATCH/content-before"` (`$SCRATCH` = the session scratchpad, not the repo) for the whole-site diff in Step 7.
 
 - [ ] **Step 4: Run** `npx vitest run tests/math.test.mjs` → FAIL (no `katex`).
 
 - [ ] **Step 5: Implement in `build.mjs`:**
   - `import katex from "katex"`.
-  - A `marked` extension pair on `md` (`md.use({ extensions: [...] })`): block-level `mathBlock` (`$$` line, content, `$$` line → `<div class="math-display">` + `katex.renderToString(tex, { displayMode: true, ...OPTS })`), inline `mathInline` with the Pandoc rule: `/^\$(?![\s$])((?:\\.|[^\\$])*?[^\s\\])\$(?!\d)/` (single-char form `$x$` must also match; adjust so `[^\s\\]` covers it). `\$` stays a literal dollar (marked's escape handles it; verify with the test).
+  - A `marked` extension pair on `md` (`md.use({ extensions: [...] })`): block-level `mathBlock` (`$$` line, content, `$$` line → `<div class="math-display">` + `katex.renderToString(tex, { displayMode: true, ...OPTS })`), inline `mathInline` with the Pandoc rule: opening `$` not followed by whitespace or `$`, closing `$` not preceded by whitespace or `\` and not followed by a digit, no unescaped `$` between; one-character `$x$` must match. Give it a `start` hook so marked tries it at `$`. `\$` stays a literal dollar (marked's escape tokenizer; the test proves it).
   - Every successful render sets `mathUsed = true`; KaTeX `ParseError` is rethrown as `MathError(message, tex)`.
   - In `renderBlock`, catch `MathError` around the whole body render and call `fail(\`math: ${e.message} in "${e.tex.slice(0, 40)}"\`)`.
   - In `renderLesson`: reset `mathUsed = false` before rendering blocks; after, insert `<link rel="stylesheet" href="${KATEX_CSS}">\n` after the styles.css link only when `mathUsed`.
 
 - [ ] **Step 6: Vendor.** In `scripts/vendor.mjs` copy `katex/dist/katex.min.css` → `assets/vendor/katex/katex.min.css`, every `katex/dist/fonts/*.woff2` → `assets/vendor/katex/fonts/`, `katex/LICENSE` → `assets/vendor/katex/LICENSE-katex.txt`; add `"katex"` to the `VERSIONS.json` list. Run `npm run vendor`; check `assets/vendor/katex/fonts/KaTeX_Main-Regular.woff2` exists. (katex.min.css lists woff2 first; leave the CSS untouched.)
 
-- [ ] **Step 7: Run** `npx vitest run` → all PASS. Then `npm run build && diff -r <scratch>/content-before content` → no output (byte-identical).
+- [ ] **Step 7: Run** `npx vitest run` → all PASS. Then `npm run build && diff -r "$SCRATCH/content-before" content` → no output (byte-identical).
 
 - [ ] **Step 8: CSS + docs.** `assets/styles.css`: `.math-display { overflow-x: auto; overflow-y: hidden; margin: 0.75rem 0; }`. content-format SKILL.md: a "Math" subsection under "Markdown inside blocks": inline/display syntax, the Pandoc rule with the `$5` example, `\$` for a literal dollar, works in every Markdown surface incl. MCQ options/hints/recall, **not** in stepper notes or diagram labels, a TeX typo fails the build.
 
@@ -103,7 +103,7 @@ summary: Card #3 implementation plan in 6 tasks: KaTeX math in the build, the `:
 
 **Files:**
 - Create: `assets/runtime/plot-spec.js`
-- Modify: `scripts/build.mjs` (`BLOCK_TYPES`, `DEFAULT_TAGS`, new `case "plot"`), `assets/runtime/boot.js` (`BLOCK_TYPES` export only gains `plot` through `WIDGETS` in Task 5; nothing here), `.claude/skills/content-format/SKILL.md`
+- Modify: `scripts/build.mjs` (`BLOCK_TYPES`, `DEFAULT_TAGS`, new `case "plot"`), `.claude/skills/content-format/SKILL.md`
 - Test: `tests/plot-spec.test.mjs`
 
 **Interfaces:**
