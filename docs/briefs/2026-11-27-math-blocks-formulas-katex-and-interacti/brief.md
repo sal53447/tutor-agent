@@ -2,6 +2,8 @@ summary: Formulas go in as KaTeX rendered at build time, written `$â€¦$` / `$$â€
 
 # Math blocks: formulas (KaTeX) and interactive plots (#3)
 
+> **Decision, Pouyan, 2026-11-27 (overrides the plot recommendation below):** plots use **JSXGraph from the start**, not plain SVG. Keep the library-neutral `::: plot` spec; the renderer is JSXGraph, pinned and vendored like katex, loaded only on pages with a plot. Theme it with the existing CSS tokens (JSXGraph dark-mode notes in [frontend.md](frontend.md)). The three build fixes below still apply (for JSXGraph, fix 1 means checking label size at 390 px). #12 is merged: use its token names, and its `CHROME` fallback for smoke.
+
 Advisor files: [frontend.md](frontend.md) (frontend, PoC in `~/lab/tutor-agent/3/clone`, diff at `~/lab/tutor-agent/3/poc-all.diff`)
 
 ## The answer
