@@ -24,8 +24,8 @@ for (const topic of CURRICULUM.topics) {
   const done = tl.filter(l => lessonStatus(p, l.id).complete).length;
   const sec = h("section", { class: "index-part", dataset: { topic: topic.slug } },
     h("h2", {}, topic.title, h("span", { class: "part-progress" }, `${done} / ${tl.length}`)),
-    h("p", { class: "desc" }, topic.desc),
-    h("p", { class: "bridge" }, `${topic.bridge}  ·  ${topic.time}  ·  ${topic.runs === "browser" ? "runs in your browser" : "simulated runtime"}`),
+    h("p", { class: "desc" }, topic.pitch),
+    h("p", { class: "bridge" }, `${topic.bridge}  ·  about ${tl.reduce((a, l) => a + l.minutes, 0)} min  ·  ${topic.runs === "browser" ? "runs in your browser" : "simulated runtime"}`),
     ...topic.sections.map(s => h("div", { class: "index-section" },
       h("h3", {}, s.title),
       h("ol", {}, s.lessons.map(id => lessonRow(tl.find(l => l.id === id.id))))))

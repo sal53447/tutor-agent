@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
 import { parseHTML, attr, classes, find, findAll, children, text, line, byTag } from "./lib/html.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-const { CURRICULUM, allLessons } = await import(pathToFileURL(path.join(root, "assets", "manifest.js")));
+const { CURRICULUM, LEVELS, allLessons } = await import(pathToFileURL(path.join(root, "assets", "manifest.js")));
 
 export const BLOCK_TYPES = ["concept", "bridge", "diagram", "stepper", "playground", "exercise", "review", "recall"];
 export const EXERCISE_KINDS = ["predict", "fix", "complete", "mcq"];
@@ -55,14 +55,19 @@ const expected = new Map(lessons.map(l => [path.join(root, l.path.slice(1)), l])
 for (const [file, l] of expected) if (!onDisk.has(file)) err("assets/manifest.js", 0, `lesson ${l.id} listed but file missing: ${path.relative(root, file)}`);
 for (const file of onDisk) if (!expected.has(file)) err(path.relative(root, file), 0, "file exists on disk but is not in assets/manifest.js (invisible to the site)");
 
-// Topic desc should state the right lesson count ("Eleven lessons").
-const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+// Course metadata (the portal pages render these; a gap would show as an empty slot).
+const M = (msg) => err("assets/manifest.js", 0, msg);
+if (!CURRICULUM.title) M("CURRICULUM.title is empty");
 for (const t of CURRICULUM.topics) {
-  const n = t.sections.reduce((a, s) => a + s.lessons.length, 0);
-  const m = /\b(\w+) lessons\b/i.exec(t.desc || "");
-  if (m) {
-    const stated = WORDS.indexOf(m[1].toLowerCase()) >= 0 ? WORDS.indexOf(m[1].toLowerCase()) : Number(m[1]);
-    if (stated !== n) warn("assets/manifest.js", 0, `topic ${t.id}: desc says "${m[1]} lessons" but it has ${n}`);
+  if (["index", "progress", "review"].includes(t.slug)) M(`course ${t.id}: slug "${t.slug}" collides with a root page`);
+  if (!t.pitch) M(`course ${t.id}: missing pitch`);
+  if (!LEVELS.includes(t.level)) M(`course ${t.id}: level must be one of ${LEVELS.join(", ")}`);
+  if (!Array.isArray(t.outcomes) || !t.outcomes.length) M(`course ${t.id}: outcomes is empty`);
+  if (!Array.isArray(t.prerequisites) || !t.prerequisites.length) M(`course ${t.id}: prerequisites is empty`);
+  for (const s of t.sections) {
+    if (!s.intro) M(`module ${t.id}/${s.slug}: missing intro`);
+    for (const l of s.lessons)
+      if (!Number.isInteger(l.minutes) || l.minutes <= 0) M(`lesson ${l.id}: minutes must be a positive integer`);
   }
 }
 
