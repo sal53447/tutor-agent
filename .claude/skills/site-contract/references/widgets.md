@@ -86,6 +86,39 @@ A cell whose value changed vs the previous step pops; so does a pointer that mov
 - Up to ~7 nodes per row before labels collide. Split big pictures into two diagrams.
 - Good uses: state machines (Promise, request, form status), layer diagrams (router → middleware → handler → db), data-flow (props down / events up), cache decision trees (`"kind": "note"` for the question nodes).
 
+## plot (`widgets/plot.js`)
+
+Spec: the `::: plot` keys (`x`, `y`, `points`, `fns`, `params`, `residuals`, `readouts`; see content-format). The build
+checks and evaluates it with `assets/runtime/plot-spec.js`; the widget compiles it with the same module (`compilePlot`)
+and formats numbers with `formatReadout` (3 decimals, trailing zeros trimmed).
+
+- **Renderer:** JSXGraph, vendored to `/assets/vendor/jsxgraph.js` (pinned in `package.json`, bundled by `scripts/vendor.mjs`)
+  and loaded by `await import()` inside `mount`, so only pages with a plot fetch it. No JSXGraph name reaches the spec:
+  swapping the renderer touches `plot.js` only.
+- **DOM contract** (smoke relies on it), inserted after the caption:
+  - `div.plot-board#<blockId>-board` (`role="img"`, `aria-label` = caption text) holds JSXGraph's `svg`; tick labels are `.JXGtext`.
+  - `.plot-params` → one `label.plot-param` per param: name, `input[type=range]` (`aria-label` = param name), `span.plot-value`.
+  - `.plot-readouts` → one `<output aria-live="polite">` per readout, text = `formatReadout(value)`.
+  - every function graph's SVG path carries class `plot-fn`.
+- **Board:** axes on; navigation, copyright, zoom, pan, highlighting and infoboxes off; `keepAspectRatio: false`; the bounding
+  box is padded 7% on the low x side and 8% on the low y side so tick labels aren't clipped. Draw order: residual
+  segments, function graphs, fixed points. Below 420 px board width ticks are spaced at least 32 px apart (16 px above);
+  a ResizeObserver re-applies it when the width crosses 420.
+- **Slider `input`** → param value → `board.update()` → readouts recomputed.
+- **Theme:** colours are `var(--token)` strings, so a live `data-theme` toggle restyles without a redraw:
+
+| element | token |
+|---|---|
+| function line | `--acc` |
+| data points | `--org` |
+| residuals | `--dim`, dashed |
+| grid lines, ticks | `--line` |
+| axes | `--dim` |
+| tick labels | `--dim`, 11 px, `--mono` (CSS `.plot-board .JXGtext`) |
+| board background, border | `--card`, `--line` (CSS `.plot-board`) |
+
+- Errors in `mount` (async) land in boot's `.widget-error`. Plots record no progress.
+
 ## playground (`widgets/playground.js`) and exercise (`widgets/exercise.js`)
 
 Both share `sandbox.js`:

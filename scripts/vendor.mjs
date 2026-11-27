@@ -2,7 +2,7 @@
 // Output is committed, so the site runs with nothing but a static server.
 // Re-run after bumping a devDependency version in package.json.
 import { build } from "esbuild";
-import { copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -108,7 +108,19 @@ for (const f of (await readdir(path.join(katexDist, "fonts"))).filter(f => f.end
 }
 await copyFile(path.join(root, "node_modules", "katex", "LICENSE"), path.join(katexOut, "LICENSE-katex.txt"));
 
+// --- JSXGraph: the plot widget's renderer, one ESM bundle loaded by dynamic import only on pages with a plot.
+// Dual-licensed LGPL/MIT; we ship under MIT.
+await build({
+  ...common,
+  stdin: { resolveDir: root, contents: `export { default } from "jsxgraph";` },
+  outfile: path.join(out, "jsxgraph.js"),
+});
+await copyFile(path.join(root, "node_modules", "jsxgraph", "LICENSE.MIT"), path.join(out, "LICENSE-jsxgraph.txt"));
+
 const versions = {};
-for (const dep of ["prismjs", "sucrase", "react", "react-dom", "@fontsource/inter", "@fontsource/jetbrains-mono", "katex"]) versions[dep] = require(`${dep}/package.json`).version;
+for (const dep of ["prismjs", "sucrase", "react", "react-dom", "@fontsource/inter", "@fontsource/jetbrains-mono", "katex", "jsxgraph"]) {
+  // read package.json from disk: some packages (jsxgraph) don't export it
+  versions[dep] = JSON.parse(await readFile(path.join(root, "node_modules", dep, "package.json"), "utf8")).version;
+}
 await writeFile(path.join(out, "VERSIONS.json"), JSON.stringify(versions, null, 2) + "\n");
 console.log("vendored:", versions);

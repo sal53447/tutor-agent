@@ -6,7 +6,7 @@ import { CURRICULUM, findLesson, neighbours } from "/assets/manifest.js";
 import { h, toast, applyTheme, themeButton } from "./ui.js";
 import { load, touchLesson, markRead, lessonStatus } from "./progress.js";
 
-const WIDGETS = ["playground", "exercise", "stepper", "diagram", "recall"];
+const WIDGETS = ["playground", "exercise", "stepper", "diagram", "plot", "recall"];
 const STATIC_BLOCKS = ["concept", "bridge", "review"];
 export const BLOCK_TYPES = [...STATIC_BLOCKS, ...WIDGETS];
 
@@ -67,13 +67,15 @@ async function main() {
   for (const b of blocks) {
     const type = b.dataset.block;
     if (!WIDGETS.includes(type)) continue;
-    try {
-      const mod = await import(`./widgets/${type}.js`);
-      mod.mount(b, ctx);
-    } catch (e) {
+    const failed = (e) => {
       console.error(`widget ${type} failed on #${b.id}`, e);
       b.appendChild(h("p", { class: "widget-error" }, `${type}: ${e.message}`));
-    }
+    };
+    try {
+      const mod = await import(`./widgets/${type}.js`);
+      // async mounts (plot loads its renderer) report failures the same way, without holding up later blocks
+      Promise.resolve(mod.mount(b, ctx)).catch(failed);
+    } catch (e) { failed(e); }
   }
 
   // Section anchors on concept headings
