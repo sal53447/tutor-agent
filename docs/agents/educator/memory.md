@@ -3,9 +3,11 @@
 ## Reports
 - [6-dsa-curriculum](reports/6-dsa-curriculum.md): DSA course plan, 7 modules / 30 lessons, warehouse-log project, concept list for #5, ~30k output tokens.
 - [9-find-the-bug](reports/9-find-the-bug.md): #9 asked whether `::: exercise` can do find-the-bug on AI code. Yes: `kind=fix` + a counterexample test + an mcq. Two d1b pilots pass all gates; a `kind=bug` widget was specified for the free-text "why".
+- [17-interview-ready-plan](reports/17-interview-ready-plan.md): M7 = recognition + bits + 5 timed unlabelled sets + 2 mocks (42 problems) graded by kind=complete + capped read Proxy; d4b intuition + new tree-recursion lesson; d6e cut; wlog → 2 optional; F1 timed-exercise feature.
 
 ## Facts
 - [js-dsa-gotchas-verified](notes/js-dsa-gotchas-verified.md): default sort lexicographic, boolean comparator no-op, Map array keys miss, ~12.5k stack frames, shift O(n) (node 24).
-- [dsa-course-shape](notes/dsa-course-shape.md): proposed DSA course d1a–d7b, `wlog` project; M4–M6 need tree/graph/table steppers.
+- [dsa-course-shape](notes/dsa-course-shape.md): proposed DSA course d1a–d7b, `wlog` project; M4–M6 need tree/graph/table steppers. Revised for interview-ready in #17 (see report).
 - [find-the-bug-in-kind-fix](notes/find-the-bug-in-kind-fix.md): find-the-bug fits `kind=fix` via a private `__ai` copy + a `counterexample` const; "explain" is only an mcq until `kind=bug`.
 - [smoke-chrome-missing](notes/smoke-chrome-missing.md): smoke needs Chrome, which the dev server lacks; Playwright chromium-1255 works.
+- [read-budget-proxy-grader](notes/read-budget-proxy-grader.md): capped Proxy read count fails O(n²) in ~13 ms inside today's tests; uncapped counting is too slow; can't separate n log n from n.
