@@ -68,6 +68,9 @@ On the dev server (AMD EPYC-Milan, 4 cores, node 24.22.1), in `~/lab/tutor-agent
 
 The PM asked for this after `educator.md` landed. The final file, `docs/agents/educator/reports/5-artifacts/concepts.json` (23 concepts, 27 misconceptions, 2 assumed), is byte-identical to the file tested above. Over 3 runs on the clone: 0 errors, the same 1 warning (sliding window still planned in d2b), and 19 of 19 tests pass. The machine was busy during this run (load average 11.8 on 4 cores): the check took 29–59 ms and `npm run validate` 0.72–0.88 s. Everything slowed down by the same factor of about 2, so the quiet-machine figures above (14 ms, 0.35–0.40 s) stand.
 
+**Second re-run (PM request), on `~/lab/tutor-agent/5/concepts.json`, with A–D and both agreed changes.** With d1a, d1b and d2b (d2b taken from the educator's lab copy, since the #10 branch has no committed d2b yet): 0 errors and 1 warning (sliding window still planned in d2b), in 13 ms. With d1a and d1b only (today's main): 8 errors, all pointing at d2b (2 taught entries and 6 probes). So `concepts.json` must land in the same merge as d2b, or after it.
+**The educator's 8 seeded faults each give exactly 1 error** in my checker (`~/lab/tutor-agent/5/tools/faults.mjs`): cycle, unknown prerequisite, missing block, a concept block used as a check, out of order, missing `planned`, unknown prefix, duplicate.
+
 ## Recommendation: what to build
 
 Code to copy is in `~/lab/tutor-agent/5/clone`:
