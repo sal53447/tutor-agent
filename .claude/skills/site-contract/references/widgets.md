@@ -101,9 +101,15 @@ and formats numbers with `formatReadout` (3 decimals, trailing zeros trimmed).
   - `.plot-readouts` → one `<output aria-live="polite">` per readout, text = `formatReadout(value)`.
   - every function graph's SVG path carries class `plot-fn`.
 - **Board:** axes on; navigation, copyright, zoom, pan, highlighting and infoboxes off; `keepAspectRatio: false`; the bounding
-  box is padded 7% on the low x side and 8% on the low y side so tick labels aren't clipped. Draw order: residual
-  segments, function graphs, fixed points. Below 420 px board width ticks are spaced at least 32 px apart (16 px above);
-  a ResizeObserver re-applies it when the width crosses 420.
+  box is padded 7% on the low x side and 8% on the low y side so tick labels aren't clipped. The axes cross at the
+  origin clamped into the ranges (`clamp(0, x0, x1)`, `clamp(0, y0, y1)`), so a range that leaves out 0 keeps its
+  axis lines and labels; the x label at the crossing is blanked (it would sit on the y axis line), the y axis labels
+  that corner. Tick labels carry `plot-tick-x` / `plot-tick-y` besides `JXGtext`. Draw order: residual segments,
+  function graphs, fixed points.
+- **Tick spacing** is the widget's (JSXGraph's `insertTicks` can leave labels closer than its `minTicksDistance`):
+  per axis the smallest 1/2/5·10ⁿ that gives at most ~10 ticks and at least a label's room between ticks
+  (x: 7 px per digit + 14 px gap, 20 px below 420 px board width; y: 18 px, 24 px below 420). A ResizeObserver
+  recomputes it when the board resizes.
 - **Slider `input`** → param value → `board.update()` → readouts recomputed.
 - **Theme:** colours are `var(--token)` strings, so a live `data-theme` toggle restyles without a redraw:
 

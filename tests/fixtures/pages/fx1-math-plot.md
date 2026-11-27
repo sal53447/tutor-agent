@@ -45,3 +45,13 @@ Divide by $n$ and square each residual.
 ### What does $\hat y$ denote?
 The predicted value $\hat y$ for an input.
 :::
+
+::: plot #05
+Ranges that leave out 0 keep their axes: move $k$.
+```json
+{ "x": [100, 1000], "y": [50, 100],
+  "params": { "k": { "min": 0, "max": 1, "step": 0.05, "value": 0.5 } },
+  "fns": [ { "fn": "50 + k * x / 20" } ],
+  "readouts": [ { "label": "f(500)", "expr": "50 + k * 25" } ] }
+```
+:::

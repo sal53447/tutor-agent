@@ -96,5 +96,6 @@ export function plotEvalErrors(spec, compiled) {
 }
 
 export function formatReadout(n) {
-  return n.toFixed(3).replace(/\.?0+$/, "");
+  const s = n.toFixed(3).replace(/\.?0+$/, "");
+  return s === "-0" ? "0" : s; // -0.0001 rounds to "-0"
 }

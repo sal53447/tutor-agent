@@ -69,6 +69,11 @@ describe("compilePlot / eval", () => {
     expect(formatReadout(1.23456)).toBe("1.235");
     expect(formatReadout(-1.234)).toBe("-1.234");
   });
+  it("formatReadout never shows negative zero", () => {
+    expect(formatReadout(-0.0001)).toBe("0");
+    expect(formatReadout(-0)).toBe("0");
+    expect(formatReadout(-0.002)).toBe("-0.002");
+  });
 });
 
 describe("build plot block", () => {

@@ -17,8 +17,30 @@
 import { h, blockJSON } from "../ui.js";
 import { compilePlot, formatReadout } from "../plot-spec.js";
 
-const NARROW = 420; // px: below this board width, ticks spread out so labels don't collide
-const ticksFor = (width) => ({ minTicksDistance: width < NARROW ? 32 : 16 });
+const NARROW = 420; // px: below this board width, ticks spread out further so labels don't collide
+
+/** Smallest 1/2/5·10^i ≥ raw. */
+function niceStep(raw) {
+  const p = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map((m) => m * p).find((v) => v >= raw * (1 - 1e-9));
+}
+
+/**
+ * Major tick spacing per axis, in user units: at most ~10 ticks per axis, and at least a label's
+ * width (x) or height (y) plus a gap between ticks. JSXGraph's own insertTicks can leave ticks
+ * closer than its minTicksDistance (its 1/2/5 rounding never rounds up to the next decade), so the
+ * widget computes the spacing itself.
+ */
+function tickSteps(width, height, [x0, x1], [y0, y1], padX, padY) {
+  const narrow = width < NARROW;
+  const chars = Math.max(String(Math.round(Math.abs(x0))).length, String(Math.round(Math.abs(x1))).length);
+  const minX = chars * 7 + (narrow ? 20 : 14), minY = narrow ? 24 : 18; // px
+  const spanX = x1 - x0 + padX, spanY = y1 - y0 + padY;
+  return {
+    x: niceStep(Math.max((minX * spanX) / width, spanX / 10)),
+    y: niceStep(Math.max((minY * spanY) / height, spanY / 10)),
+  };
+}
 
 export async function mount(block) {
   const spec = blockJSON(block);
@@ -60,23 +82,44 @@ export async function mount(block) {
   const { default: JXG } = await import("/assets/vendor/jsxgraph.js");
   const [x0, x1] = spec.x, [y0, y1] = spec.y;
   const padX = (x1 - x0) * 0.07, padY = (y1 - y0) * 0.08; // room for tick labels on the low side
-  // drawZero only on y: the x axis's "0" would sit on the y axis line.
-  const axisAttrs = (width, drawZero) => ({
+  // Axes cross at the origin clamped into the ranges, so a range that leaves out 0 keeps its axis
+  // lines and tick labels (at the low edge, inside the padding).
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const ax = clamp(0, x0, x1), ay = clamp(0, y0, y1);
+  const LABEL = {
+    x: { anchorX: "middle", anchorY: "top", offset: [0, -3] },
+    y: { anchorX: "right", anchorY: "middle", offset: [-6, 0] },
+  };
+  const axisAttrs = (step, dir) => ({
+    name: "", withLabel: false, fixed: true,
     strokeColor: "var(--dim)", highlight: false, firstArrow: false, lastArrow: false,
     ticks: {
-      ...ticksFor(width), insertTicks: true, minorTicks: 0, majorHeight: -1, drawZero,
+      ticksDistance: step, insertTicks: false, minorTicks: 0, majorHeight: -1, drawZero: true,
       strokeColor: "var(--line)", strokeOpacity: 1, highlight: false,
       // empty default style: JSXGraph's inline Arial would beat the --mono rule in styles.css
-      label: { fontSize: 11, strokeColor: "var(--dim)", highlight: false, cssDefaultStyle: "", highlightCssDefaultStyle: "" },
+      label: {
+        ...LABEL[dir], fontSize: 11, strokeColor: "var(--dim)", highlight: false,
+        cssDefaultStyle: "", highlightCssDefaultStyle: "",
+        cssClass: `JXGtext plot-tick-${dir}`, highlightCssClass: `JXGtext plot-tick-${dir}`,
+      },
     },
   });
-  const width0 = board.clientWidth;
+  const stepsFor = () => tickSteps(board.clientWidth || 640, board.clientHeight || 400, spec.x, spec.y, padX, padY);
+  let steps = stepsFor();
   const brd = JXG.JSXGraph.initBoard(board.id, {
     boundingbox: [x0 - padX, y1, x1, y0 - padY],
-    axis: true, showNavigation: false, showCopyright: false, showInfobox: false,
+    axis: false, showNavigation: false, showCopyright: false, showInfobox: false,
     pan: { enabled: false }, zoom: { enabled: false }, keepAspectRatio: false,
-    defaultAxes: { x: axisAttrs(width0, false), y: axisAttrs(width0, true) },
   });
+  // An axis's tick labels count from the origin's projection onto it, so they read as real coordinates.
+  const axes = [
+    brd.create("axis", [[ax, ay], [ax + 1, ay]], axisAttrs(steps.x, "x")),
+    brd.create("axis", [[ax, ay], [ax, ay + 1]], axisAttrs(steps.y, "y")),
+  ];
+  // The x label where the axes cross would sit on the y axis line; the y axis labels that corner.
+  const xt = axes[0].defaultTicks, xLabel = xt.generateLabelText.bind(xt), eps = (x1 - x0) * 1e-9;
+  xt.generateLabelText = (tick, zero, value) => (Math.abs(tick.usrCoords[1] - ax) <= eps ? "" : xLabel(tick, zero, value));
+  brd.fullUpdate();
 
   const f0 = fns[0];
   if (spec.residuals && f0) {
@@ -100,13 +143,13 @@ export async function mount(block) {
     });
   }
 
-  // Tick density follows the board width (JSXGraph resizes the board with its container).
-  let narrow = width0 < NARROW;
+  // Tick spacing follows the board size (JSXGraph resizes the board with its container).
   new ResizeObserver(() => {
-    const w = board.clientWidth;
-    if ((w < NARROW) === narrow) return;
-    narrow = w < NARROW;
-    for (const ax of Object.values(brd.defaultAxes)) ax.defaultTicks.setAttribute(ticksFor(w));
+    const next = stepsFor();
+    if (next.x === steps.x && next.y === steps.y) return;
+    steps = next;
+    axes[0].defaultTicks.setAttribute({ ticksDistance: steps.x });
+    axes[1].defaultTicks.setAttribute({ ticksDistance: steps.y });
     brd.fullUpdate();
   }).observe(board);
 

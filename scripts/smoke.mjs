@@ -209,13 +209,25 @@ console.log("portal: phone width ok");
 for (const c of [sc, dc, pc]) await c.close();
 
 // --- plots: shared by fixture pages and real lessons
-// Every plot draws its board, every readout is a finite number, and two ArrowRight presses on
-// each slider change at least one readout (ArrowLeft when the slider already sits at its max).
+// Every plot draws its board with tick labels on both axes inside it, every readout is a finite
+// number, and two ArrowRight presses on each slider (ArrowLeft when it already sits at its max)
+// change a readout or the first function graph's path.
 async function checkPlots(page, where) {
   const plots = await page.locator('section.block[data-block="plot"]').all();
   for (const pl of plots) {
     const id = await pl.getAttribute("id");
     await pl.locator(".plot-board svg").first().waitFor({ timeout: 8000 });
+    const ticks = await pl.evaluate((el) => {
+      const box = el.querySelector(".plot-board").getBoundingClientRect();
+      const inside = (axis) => [...el.querySelectorAll(`.plot-board .plot-tick-${axis}`)].filter((t) => {
+        if (!t.textContent.trim() || getComputedStyle(t).visibility === "hidden") return false;
+        const r = t.getBoundingClientRect();
+        return r.width > 0 && r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom;
+      }).length;
+      return { x: inside("x"), y: inside("y") };
+    });
+    for (const axis of ["x", "y"]) if (!ticks[axis]) fail(where, `plot #${id}: no ${axis}-axis tick label inside the board`);
+    const fnPath = () => pl.evaluate((el) => el.querySelector(".plot-fn")?.getAttribute("d") ?? null);
     const outs = pl.locator(".plot-readouts output");
     const read = async () => (await outs.allTextContents()).map(t => t.trim());
     const finite = (vals, when) => {
@@ -225,14 +237,15 @@ async function checkPlots(page, where) {
     finite(before, "at load");
     for (const slider of await pl.locator(".plot-params input[type=range]").all()) {
       const name = await slider.getAttribute("aria-label");
-      const v0 = await slider.inputValue();
+      const v0 = await slider.inputValue(), d0 = await fnPath();
       await slider.focus();
       for (const key of ["ArrowRight", "ArrowRight"]) await page.keyboard.press(key);
       if ((await slider.inputValue()) === v0) for (const key of ["ArrowLeft", "ArrowLeft"]) await page.keyboard.press(key);
       if ((await slider.inputValue()) === v0) { fail(where, `plot #${id}: slider ${name} does not move with the arrow keys`); continue; }
       const after = await read();
       finite(after, `after moving ${name}`);
-      if (after.length && after.every((v, i) => v === before[i])) fail(where, `plot #${id}: no readout changed when ${name} moved (${after.join(", ")})`);
+      const readoutMoved = after.some((v, i) => v !== before[i]), curveMoved = d0 !== null && (await fnPath()) !== d0;
+      if (!readoutMoved && !curveMoved) fail(where, `plot #${id}: moving ${name} changed no readout and not the first curve`);
       before = after;
     }
   }
