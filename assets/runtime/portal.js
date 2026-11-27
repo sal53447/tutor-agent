@@ -48,13 +48,15 @@ const courseTarget = (p, data, slug) => continueTarget(p, { lessons: data.lesson
 
 // --- Nav (every page, including review.html)
 
-export function fillNav(p, data) {
+function fillNavDue(el, p, data) {
   const n = dueCards(p, data).length;
-  for (const el of slots("nav-due")) {
-    el.textContent = `${n} due`;
-    el.hidden = n === 0;
-  }
-  for (const el of slots("theme")) el.replaceChildren(themeButton());
+  el.textContent = `${n} due`;
+  el.hidden = n === 0;
+}
+
+export function fillNav(p, data) {
+  run("nav-due", el => fillNavDue(el, p, data));
+  run("theme", el => el.replaceChildren(themeButton()));
 }
 
 // --- Home
@@ -109,7 +111,7 @@ function fillCourseProgress(el, p, data) {
   if (!cta || state === "new") return;
   const t = courseTarget(p, data, slug);
   cta.textContent = t ? "Continue" : "Review";
-  cta.href = t ? data.lessons[t.id].path : data.courses[slug].url;
+  cta.href = t ? data.lessons[t.id].path : "/review.html";
 }
 
 // --- Course and module
@@ -197,10 +199,13 @@ function wireData() {
   const on = (id, ev, fn) => document.getElementById(id)?.addEventListener(ev, fn);
   on("reset-progress", "click", () => {
     if (!confirm("Reset all progress (lessons, exercises, recall cards)?")) return;
-    reset(); location.reload();
+    try { reset(); } catch { alert("Reset failed: the browser would not let this page change its storage."); return; }
+    location.reload();
   });
   on("export-progress", "click", () => {
-    const blob = new Blob([exportJSON()], { type: "application/json" });
+    let json;
+    try { json = exportJSON(); } catch { alert("Export failed: could not read progress from browser storage."); return; }
+    const blob = new Blob([json], { type: "application/json" });
     const a = h("a", { href: URL.createObjectURL(blob), download: "progress.json" });
     document.body.appendChild(a); a.click(); a.remove();
     toast("Exported progress.json — put it in progress/ for the tutor agent");
@@ -210,7 +215,7 @@ function wireData() {
     const f = e.target.files[0];
     if (!f) return;
     try {
-      importJSON(await f.text());
+      importJSON(await f.text()); // throws on bad JSON, wrong version, or a storage error
       toast("Progress imported");
       location.reload();
     } catch (err) {
@@ -229,10 +234,12 @@ function run(name, fn) {
 
 export function boot() {
   applyTheme();
+  const page = document.body.dataset.page;
+  if (page === "progress") wireData(); // first: Reset must work even if a filler below fails
   const p = load();
   const data = JSON.parse(document.getElementById("portal-data").textContent);
-  fillNav(p, data);
-  const page = document.body.dataset.page;
+  run("nav-due", el => fillNavDue(el, p, data));
+  run("theme", el => el.replaceChildren(themeButton()));
   if (page === "home") {
     run("continue", el => fillContinue(el, p, data));
     run("due", el => fillDue(el, p, data));
@@ -251,7 +258,6 @@ export function boot() {
     run("course-row", el => fillCourseRow(el, p, data));
     run("recent", el => fillRecent(el, p, data));
     run("review-health", el => fillReviewHealth(el, p, data));
-    wireData();
   }
   for (const el of $$(document, "[data-slot]")) el.dataset.filled = "";
 }

@@ -27,6 +27,14 @@ export function migrateLegacy(legacyJson, at = now()) {
   return p;
 }
 
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+const cleanMap = m => Object.fromEntries(Object.entries(isObj(m) ? m : {}).filter(([, v]) => isObj(v)));
+
+/** Coerce a parsed v3 store to the documented shape: lessons/blocks/cards are plain objects of objects. */
+function normalize(p) {
+  return { ...p, version: 3, lessons: cleanMap(p.lessons), blocks: cleanMap(p.blocks), cards: cleanMap(p.cards) };
+}
+
 function storage() {
   try { return globalThis.localStorage || null; } catch { return null; }
 }
@@ -38,7 +46,7 @@ export function load() {
     const raw = s.getItem(KEY);
     if (raw) {
       const p = JSON.parse(raw);
-      if (p && p.version === 3) return { ...empty(), ...p };
+      if (p && p.version === 3) return normalize(p);
     }
     const legacy = s.getItem(LEGACY_KEY);
     if (legacy) { const p = migrateLegacy(legacy); save(p); return p; }
@@ -135,8 +143,9 @@ export function exportJSON(p = load()) {
 }
 
 export function importJSON(text) {
-  const p = JSON.parse(text);
-  if (!p || p.version !== 3) throw new Error("Not a v3 progress export");
+  const raw = JSON.parse(text);
+  if (!raw || raw.version !== 3) throw new Error("Not a v3 progress export");
+  const p = normalize(raw);
   delete p.exportedAt;
-  return save({ ...empty(), ...p });
+  return save(p);
 }

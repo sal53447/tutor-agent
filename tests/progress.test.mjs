@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as S from "../assets/runtime/stats.js";
 import * as P from "../assets/runtime/progress.js";
 
 // Minimal localStorage for node.
@@ -10,6 +11,8 @@ beforeEach(() => {
     removeItem: k => store.delete(k),
   };
 });
+
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("progress store", () => {
   it("starts empty", () => {
@@ -85,7 +88,27 @@ describe("progress store", () => {
   });
 
   it("load survives a throwing localStorage", () => {
-    Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw new Error("denied"); } });
+    vi.stubGlobal("localStorage", { getItem() { throw new Error("denied"); }, setItem() { throw new Error("denied"); } });
     expect(P.load()).toEqual(P.empty());
+  });
+
+  it("load and importJSON normalise odd-shaped v3 stores", () => {
+    const odd = { version: 3, lessons: [1], blocks: { "x-01": null, "x-02": { passed: true, attempts: 1 } }, cards: null };
+    localStorage.setItem(P.KEY, JSON.stringify(odd));
+    const p = P.load();
+    expect(p.lessons).toEqual({});
+    expect(p.cards).toEqual({});
+    expect(Object.keys(p.blocks)).toEqual(["x-02"]);
+    const data = { lessons: {}, order: [], courses: {} };
+    expect(() => { S.dueCards(p, data); S.newCards(p, data); S.recentExercises(p, data); S.reviewHealth(p, data); }).not.toThrow();
+
+    for (const bad of [{ cards: null }, { cards: { "x#0": null } }, { blocks: { "d1a-08": null } }]) {
+      const q = P.importJSON(JSON.stringify({ version: 3, ...bad }));
+      expect(q.cards && q.blocks && q.lessons).toBeTruthy();
+      expect(Object.values(q.cards).every(c => c && typeof c === "object")).toBe(true);
+      expect(Object.values(q.blocks).every(c => c && typeof c === "object")).toBe(true);
+      expect(() => P.recordBlock("z-01", true)).not.toThrow();
+      expect(() => P.gradeCard("z-01#0", "good")).not.toThrow();
+    }
   });
 });

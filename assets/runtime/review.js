@@ -32,7 +32,7 @@ async function collect() {
 const p = load();
 {
   const pd = document.getElementById("portal-data");
-  if (pd) { fillNav(p, JSON.parse(pd.textContent)); for (const el of document.querySelectorAll("[data-slot]")) el.dataset.filled = ""; }
+  if (pd) { try { fillNav(p, JSON.parse(pd.textContent)); } catch (e) { console.error("review: nav failed", e); } for (const el of document.querySelectorAll("[data-slot]")) el.dataset.filled = ""; }
 }
 const all = await collect();
 const seen = all.filter(c => p.cards[c.id]);
