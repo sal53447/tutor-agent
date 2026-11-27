@@ -2,12 +2,11 @@
 // are due, and runs them as one deck. Filter by topic with ?topic=<slug>.
 
 import { allLessons } from "/assets/manifest.js";
-import { h, applyTheme, themeButton } from "./ui.js";
+import { h, applyTheme } from "./ui.js";
 import { load, isCardDue } from "./progress.js";
 import { cardsOf, deck } from "./widgets/recall.js";
 
 applyTheme();
-document.querySelector(".topbar .nav-links").appendChild(themeButton());
 
 const host = document.getElementById("review-deck");
 const summary = document.getElementById("review-summary");
