@@ -12,10 +12,9 @@ Two pilot lessons so far (d1a Big-O, d1b binary search). The repo's `CLAUDE.md` 
 truth; read it first.
 
 ## Branch
-- The project is the **`dsa-platform`** branch (Pouyan, 2026-11-26). The checkout is on it.
+- The project is on **`main`**. On 2026-11-27 `dsa-platform` was fast-forwarded into `main` and deleted, both locally and on GitHub (Pouyan). No other branches exist.
 - `main` still holds the first version: 53 static HTML lessons on JS/TS/Express/React/Next.js. On
   `dsa-platform` they sit in `archive/` and are out of the build. Don't revive them unless asked.
-- Whether and when `dsa-platform` replaces `main` is not decided.
 - The repo is **public** on GitHub, by Pouyan's choice. Keep secrets and personal data out.
 
 ## Run and test
@@ -46,5 +45,5 @@ They do the work inside a build; they are not board roles.
 None added by Pouyan at onboarding.
 
 ## Open points
-- `dsa-platform` vs `main`: no merge decided.
+- Branches: only `main` (2026-11-27).
 - Only two pilot lessons; the curriculum plan beyond them is not on the board yet.
