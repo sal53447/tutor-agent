@@ -311,6 +311,108 @@ Read `a[mid]` once per iteration; the read-count test allows 11 for 1024 items.
 ```
 :::
 
+::: exercise #18 kind=fix tag="AI code review"
+**Review the AI's code.** An assistant was asked for `firstIndexOf(a, x)`: the index of the **first** occurrence of `x` in a sorted array, or -1, in O(log n). It returned the code below, and its own checks pass. Don't merge yet.
+1. **Find:** set `counterexample` to `[a, x]`, with `a` sorted ascending, where `firstIndexOf` returns the wrong index.
+2. **Fix** `firstIndexOf`.
+
+Test contract: on your counterexample, the original code must disagree with `a.indexOf(x)`. The fixed code must match `a.indexOf(x)` on every input and read `a` at most 12 times on 1024 items.
+```js
+/**
+ * Index of the first occurrence of x in sorted array a, or -1.
+ * Binary search, O(log n).
+ */
+function firstIndexOf(a, x) {
+  let lo = 0, hi = a.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (a[mid] === x) return mid;     // found the first match
+    if (a[mid] < x) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+
+console.log(firstIndexOf([1, 3, 5, 7], 5), firstIndexOf([1, 3, 5, 7], 4), firstIndexOf([2, 2], 2)); // 2 -1 0 ✓
+
+// 1. Find: an input [a, x] where firstIndexOf is wrong
+const counterexample = [[], 0];
+```
+```js tests
+const __ai = function (a, x) {
+  let lo = 0, hi = a.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (a[mid] === x) return mid;
+    if (a[mid] < x) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+};
+test("1. find: your input breaks the original", () => {
+  assert(Array.isArray(counterexample) && Array.isArray(counterexample[0]), "counterexample must be [array, x]");
+  const [a, x] = counterexample;
+  assert(a.every((v, i) => i === 0 || a[i - 1] <= v), "a must be sorted ascending");
+  assert(__ai(a, x) !== a.indexOf(x), "the original is right on this input");
+});
+test("2. fix: matches the spec", () => {
+  const arrays = [[], [4], [1, 3, 5, 7], [2, 2], [1, 2, 2], [2, 2, 2], [1, 2, 2, 2, 3], [0, 0, 1, 3, 3, 3, 4, 8, 8, 9], Array(9).fill(5)];
+  for (const a of arrays) for (let x = -1; x <= 10; x++)
+    assert(firstIndexOf(a, x) === a.indexOf(x), "wrong on a hidden input");
+});
+test("3. fix: still O(log n)", () => {
+  let reads = 0;
+  const base = Array.from({ length: 1024 }, (_, i) => i >> 2);
+  const a = new Proxy(base, { get(t, k) { if (typeof k === "string" && /^\d+$/.test(k)) reads++; return t[k]; } });
+  assert(firstIndexOf(a, 200) === 800, "wrong on a large input");
+  assert(reads <= 12, "read " + reads + " elements, expected <= 12");
+});
+```
+```js solution
+/**
+ * Index of the first occurrence of x in sorted array a, or -1.
+ * Lower bound, then check the slot. O(log n).
+ */
+function firstIndexOf(a, x) {
+  let lo = 0, hi = a.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (a[mid] < x) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo < a.length && a[lo] === x ? lo : -1;
+}
+
+console.log(firstIndexOf([1, 3, 5, 7], 5), firstIndexOf([1, 3, 5, 7], 4), firstIndexOf([2, 2], 2)); // 2 -1 0 ✓
+
+// 1. Find: an input [a, x] where firstIndexOf is wrong
+const counterexample = [[1, 2, 2, 2, 3], 2];
+```
+```hint
+The comment promises "first". Find the line that keeps that promise. If there isn't one, the bug is about duplicates.
+```
+```hint
+`[2, 2]` and `[1, 2, 2]` happen to work. Trace where the first probe lands in a longer run of duplicates.
+```
+```hint
+The fix is lower bound (#04) plus one check: is `a[lo]` really `x`?
+```
+```explain
+An exact-match search stops at the first `a[mid] === x` it *probes*, and that can be any copy in a run of duplicates. `[1, 2, 2, 2, 3]` with `x = 2` probes index 2 first and returns it. The AI's checks used distinct values, plus one duplicate case that is right by luck. Reading the comment against the code finds the bug: nothing moves left after a match. Lower bound keeps `mid` as a candidate (`hi = mid`), so it lands on the first copy.
+```
+:::
+
+::: exercise #19 kind=mcq
+The AI's `firstIndexOf` in #18 passed its own checks. Which assumption in it is wrong?
+- [ ] `(lo + hi) >> 1` overflows on large arrays
+- [x] That the first matching index it probes is the first occurrence
+- [ ] A closed range `[lo, hi]` needs `while (lo < hi)`
+- [ ] It returns -1 too early when `x` is absent
+```explain
+Array lengths stay below 2^31, so the shift is safe here, and `<=` is right for a closed range. The flaw is the comment's claim: "first" requires the search to keep going left after a match, and exact-match search never does. See review #14: on duplicates, build on lower and upper bound, not on `===`.
+```
+:::
+
 ::: concept #11
 ## Binary search on the answer
 The array is not the point. Binary search works on any **monotonic predicate** over an ordered range: false, false, ..., false, true, true, ..., true. Find the first `true` and you have the answer, with no array in memory. Lower bound *is* this, with the predicate `a[i] >= x`.
@@ -392,6 +494,110 @@ Search `r` in `[0, n + 1)` for the first `r` where `r * r > n`.
 ```
 ```hint
 Answer is `lo - 1` when the loop ends. Midpoint: `Math.floor((lo + hi) / 2)`, because `>> 1` overflows int32 for big `n`.
+```
+:::
+
+::: exercise #20 kind=fix tag="AI code review"
+**Review the AI's code.** An assistant wrote `isqrt(n)` for `n` up to 10^15 and "optimised" the midpoint with a bit shift. Its checks pass, including `10 ** 10`.
+1. **Find:** set `counterexample` to an integer `n` with `0 <= n <= 10 ** 15` where `isqrt` is wrong or never finishes.
+2. **Fix** `isqrt`.
+
+Test contract: on your `n`, the original must return a wrong value or run past 200 iterations. As in #12, the fix gets `n` as an object whose `valueOf` returns the number. It must be right for every tested `n` up to 10^15 and use `n` at most 70 times per call.
+```js
+/**
+ * Integer square root: the largest r with r * r <= n.
+ * Binary search on the answer; `>> 1` is a fast floor(x / 2).
+ * Supports n up to 1e15.
+ */
+function isqrt(n) {
+  let lo = 0, hi = n + 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (mid * mid <= n) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+}
+
+console.log(isqrt(99), isqrt(100), isqrt(10 ** 10)); // 9 10 100000 ✓
+
+// 1. Find: an n where isqrt is wrong
+const counterexample = 0;
+```
+```js tests
+const __ai = function (n) {
+  let lo = 0, hi = n + 1, steps = 0;
+  while (lo < hi) {
+    if (++steps > 200) return "no result after 200 iterations";
+    const mid = (lo + hi) >> 1;
+    if (mid * mid <= n) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+};
+const __ref = function (n) {
+  let lo = 0, hi = n + 1;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (mid * mid <= n) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+};
+const __counted = (v) => { let reads = 0; return { valueOf() { if (++reads > 70) throw new Error("used n more than 70 times"); return v; } }; };
+test("1. find: your n breaks the original", () => {
+  const n = counterexample;
+  assert(Number.isInteger(n) && n >= 0 && n <= 10 ** 15, "counterexample must be an integer in [0, 1e15]");
+  assert(__ai(n) !== __ref(n), "the original is right on this n");
+});
+test("2. fix: right for small and huge n", () => {
+  for (const v of [0, 1, 2, 3, 4, 99, 100, 2 ** 31 - 2, 2 ** 31, 2 ** 32, 10 ** 10, 10 ** 12, 10 ** 15, 999999999999999])
+    assert(isqrt(__counted(v)) === __ref(v), "wrong on a hidden input");
+});
+```
+```js solution
+/**
+ * Integer square root: the largest r with r * r <= n.
+ * Binary search on the answer. Math.floor, not >> 1: lo + hi passes 2^31.
+ * Supports n up to 1e15.
+ */
+function isqrt(n) {
+  let lo = 0, hi = n + 1;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (mid * mid <= n) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+}
+
+console.log(isqrt(99), isqrt(100), isqrt(10 ** 10)); // 9 10 100000 ✓
+
+// 1. Find: an n where isqrt is wrong
+const counterexample = 2 ** 31;
+```
+```hint
+The comment says `>> 1` is floor(x / 2). For which values of `x` is that true?
+```
+```hint
+`>> 1` first converts its operand to a 32-bit signed int. Look at the first midpoint: `lo + hi` is `n + 1`.
+```
+```hint
+`10 ** 10` passing proves nothing: after the wrap, its first midpoint happens to be positive and above the root. Try `n` just at or above 2^31.
+```
+```explain
+`x >> 1` runs ToInt32 on `x` first: it takes `x` mod 2^32 and reads the result as signed. Once `lo + hi` passes 2^31 − 1, `mid` is garbage. For `n = 2 ** 31` the first `mid` is negative, `mid * mid > n` sends `hi` below `lo`, and the function returns -1. `2 ** 32` wraps to 0 and never finishes. `10 ** 10` survives because its first `mid` wraps to 705,032,704, which is positive and still above the root, so the rest of the search stays under 2^31. The AI's single "big" check happened to land on a survivor. `Math.floor((lo + hi) / 2)` stays exact up to 2^53.
+```
+:::
+
+::: exercise #21 kind=mcq
+The AI's `isqrt` in #20 returns the right answer for `10 ** 10` but -1 for `2 ** 31`. Why does the big check pass?
+- [ ] 10^10 is a perfect square, so the search stops before the midpoint overflows
+- [x] `>> 1` wraps `lo + hi` to 32 bits; for 10^10 the wrapped first midpoint happens to be positive and above the root, so the search recovers
+- [ ] `mid * mid` loses precision above 2^53, and 10^10 stays below that
+- [ ] `hi = n + 1` overflows only for `n >= 2 ** 31`
+```explain
+`10 ** 10 - 1` and `10 ** 10 + 1` pass too, so being a perfect square is not the reason. No JS number arithmetic here goes past 2^53, and `n + 1` is an ordinary double. The shift is the only 32-bit step, and whether its wrapped output stays usable depends on the bits. One passing big input proves nothing about the others. Test the boundary, 2^31.
 ```
 :::
 
