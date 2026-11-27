@@ -122,6 +122,21 @@ for (const theme of ["light", "dark"]) {
 }
 console.log(`portal: ${portalUrls.length} pages × 2 themes`);
 
+// 1b. review page: if a card has math, the KaTeX stylesheet is added at runtime and applied.
+// Conditional: no real recall card has math today, so this branch only runs once one does.
+{
+  const c = await portalCtx();
+  await inPortal(c, "/review.html", async (page) => {
+    await page.locator("select").selectOption("all");
+    await page.locator("button", { hasText: "Start" }).click();
+    if (!(await page.locator("#review-deck .katex").count())) return;
+    if (!(await page.locator('link[href="/assets/vendor/katex/katex.min.css"]').count())) fail("/review.html", "math card but no KaTeX stylesheet link");
+    const font = await page.locator("#review-deck .katex").first().evaluate(el => getComputedStyle(el).fontFamily);
+    if (!font.includes("KaTeX_Main")) fail("/review.html", `review math font-family is "${font}"`);
+  });
+  await c.close();
+}
+
 // 2. seeded progress, built from the real first two lessons
 const course = courses()[0];
 const [L1, L2] = course.lessons;

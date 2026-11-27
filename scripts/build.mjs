@@ -397,7 +397,7 @@ export async function buildFixtures() {
   return { built, errors };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const only = args.filter(a => !a.startsWith("--"));
   const run = async () => {
