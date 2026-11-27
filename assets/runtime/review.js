@@ -2,12 +2,12 @@
 // are due, and runs them as one deck. Filter by topic with ?topic=<slug>.
 
 import { allLessons } from "/assets/manifest.js";
-import { h, applyTheme, themeButton } from "./ui.js";
+import { h, applyTheme } from "./ui.js";
 import { load, isCardDue } from "./progress.js";
+import { fillNav } from "./portal.js";
 import { cardsOf, deck } from "./widgets/recall.js";
 
 applyTheme();
-document.querySelector(".topbar .nav-links").appendChild(themeButton());
 
 const host = document.getElementById("review-deck");
 const summary = document.getElementById("review-summary");
@@ -30,6 +30,10 @@ async function collect() {
 }
 
 const p = load();
+{
+  const pd = document.getElementById("portal-data");
+  if (pd) { try { fillNav(p, JSON.parse(pd.textContent)); } catch (e) { console.error("review: nav failed", e); } for (const el of document.querySelectorAll("[data-slot]")) el.dataset.filled = ""; }
+}
 const all = await collect();
 const seen = all.filter(c => p.cards[c.id]);
 const due = all.filter(c => isCardDue(p, c.id));

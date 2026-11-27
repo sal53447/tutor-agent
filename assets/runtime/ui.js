@@ -32,14 +32,30 @@ export function toast(msg) {
 
 const THEME_KEY = "curriculum-theme";
 
+function savedTheme() {
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    return t === "light" || t === "dark" ? t : null;
+  } catch { return null; }
+}
+
+/** The theme in effect: the explicit data-theme, else the OS preference. */
+export function effectiveTheme() {
+  const set = document.documentElement.dataset.theme;
+  if (set === "light" || set === "dark") return set;
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+/** Sets data-theme only when a theme is given or saved; otherwise removes it (OS preference decides). */
 export function applyTheme(theme) {
-  const t = theme || (() => { try { return localStorage.getItem(THEME_KEY); } catch { return null; } })() || "dark";
-  document.documentElement.dataset.theme = t;
-  return t;
+  const t = theme || savedTheme();
+  if (t) document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+  return t || effectiveTheme();
 }
 
 export function toggleTheme() {
-  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  const next = effectiveTheme() === "light" ? "dark" : "light";
   try { localStorage.setItem(THEME_KEY, next); } catch { /* private mode */ }
   return applyTheme(next);
 }

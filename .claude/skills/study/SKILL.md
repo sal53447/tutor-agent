@@ -20,7 +20,7 @@ The browser pages teach; this skill is the conversation around them. It never ed
 
 ## Progress
 
-`progress/progress.json` is exported from the index page (Export button). If it is missing, say so once, explain how to export, and proceed without it (assume nothing is done). Never guess progress. Structure is documented in `.claude/skills/site-contract/references/widgets.md` § Progress.
+`progress/progress.json` is exported from the Progress page (Export button). If it is missing, say so once, explain how to export, and proceed without it (assume nothing is done). Never guess progress. Structure is documented in `.claude/skills/site-contract/references/widgets.md` § Progress.
 
 ## A session
 

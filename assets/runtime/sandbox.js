@@ -12,6 +12,7 @@
 
 import { toJS } from "./transpile.js";
 import { assemble } from "./harness.js";
+import { effectiveTheme } from "./ui.js";
 
 const ORIGIN = location.origin;
 
@@ -59,7 +60,7 @@ export function createRunner({ mount } = {}) {
           "react-dom/client": `${ORIGIN}/assets/vendor/react/react-dom-client.js`,
           "react/jsx-runtime": `${ORIGIN}/assets/vendor/react/jsx-runtime.js`,
         } });
-        const theme = document.documentElement.dataset.theme === "light"
+        const theme = effectiveTheme() === "light"
           ? "color:#1a1d24;background:#fff" : "color:#e8eaed;background:#0f1115";
         const html = `<!doctype html><html><head><meta charset="utf-8"><script type="importmap">${importMap}</script>` +
           `<style>body{font:14px/1.45 system-ui,sans-serif;margin:10px;${theme}} button,input{font:inherit}</style></head>` +

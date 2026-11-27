@@ -82,7 +82,22 @@ await build({
   outdir: path.join(out, "react"),
 });
 
+// --- Fonts: Inter 400/500/600/700 and JetBrains Mono 400/600, latin subset only.
+const fontsOut = path.join(out, "fonts");
+await mkdir(fontsOut, { recursive: true });
+for (const [pkg, file] of [
+  ...[400, 500, 600, 700].map(w => ["inter", `inter-latin-${w}-normal.woff2`]),
+  ...[400, 600].map(w => ["jetbrains-mono", `jetbrains-mono-latin-${w}-normal.woff2`]),
+]) {
+  await copyFile(path.join(root, "node_modules", "@fontsource", pkg, "files", file), path.join(fontsOut, file));
+}
+
+// OFL licences travel with the font files.
+for (const pkg of ["inter", "jetbrains-mono"]) {
+  await copyFile(path.join(root, "node_modules", "@fontsource", pkg, "LICENSE"), path.join(fontsOut, `LICENSE-${pkg}.txt`));
+}
+
 const versions = {};
-for (const dep of ["prismjs", "sucrase", "react", "react-dom"]) versions[dep] = require(`${dep}/package.json`).version;
+for (const dep of ["prismjs", "sucrase", "react", "react-dom", "@fontsource/inter", "@fontsource/jetbrains-mono"]) versions[dep] = require(`${dep}/package.json`).version;
 await writeFile(path.join(out, "VERSIONS.json"), JSON.stringify(versions, null, 2) + "\n");
 console.log("vendored:", versions);

@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
 import { parseHTML, attr, classes, find, findAll, children, text, line, byTag } from "./lib/html.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-const { CURRICULUM, allLessons } = await import(pathToFileURL(path.join(root, "assets", "manifest.js")));
+const { CURRICULUM, LEVELS, allLessons, courses } = await import(pathToFileURL(path.join(root, "assets", "manifest.js")));
 
 export const BLOCK_TYPES = ["concept", "bridge", "diagram", "stepper", "playground", "exercise", "review", "recall"];
 export const EXERCISE_KINDS = ["predict", "fix", "complete", "mcq"];
@@ -51,24 +51,43 @@ async function listHtml(dir) {
 }
 const contentDir = path.join(root, "content");
 const onDisk = new Set((await stat(contentDir).catch(() => null)) ? await listHtml(contentDir) : []);
+for (const n of ["index", "progress", "review"]) { const f = path.join(root, n + ".html"); if (await stat(f).catch(() => null)) onDisk.add(f); } // root portal pages
 const expected = new Map(lessons.map(l => [path.join(root, l.path.slice(1)), l]));
+// Portal pages are generated from the manifest too: root pages, one per course, one per module.
+const portalPages = new Map(); // file -> { name, active, course?, module? }
+const abs = (p) => path.join(root, p);
+portalPages.set(abs("index.html"), { name: "home", active: "Courses", script: "portal.js" });
+portalPages.set(abs("progress.html"), { name: "progress", active: "Progress", script: "portal.js" });
+portalPages.set(abs("review.html"), { name: "review", active: "Review", script: "review.js" });
+for (const c of courses()) {
+  portalPages.set(abs(c.url.slice(1) + "index.html"), { name: "course", active: "Courses", script: "portal.js", course: c });
+  for (const m of c.modules) portalPages.set(abs(m.url.slice(1) + "index.html"), { name: "module", active: "Courses", script: "portal.js", course: c, module: m });
+}
 for (const [file, l] of expected) if (!onDisk.has(file)) err("assets/manifest.js", 0, `lesson ${l.id} listed but file missing: ${path.relative(root, file)}`);
-for (const file of onDisk) if (!expected.has(file)) err(path.relative(root, file), 0, "file exists on disk but is not in assets/manifest.js (invisible to the site)");
+for (const [file] of portalPages) if (!onDisk.has(file)) err("assets/manifest.js", 0, `portal page missing: ${path.relative(root, file)}`);
+for (const file of onDisk) if (!expected.has(file) && !portalPages.has(file)) err(path.relative(root, file), 0, "file exists on disk but is not in assets/manifest.js (invisible to the site)");
 
-// Topic desc should state the right lesson count ("Eleven lessons").
-const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+// Course metadata (the portal pages render these; a gap would show as an empty slot).
+const M = (msg) => err("assets/manifest.js", 0, msg);
+if (!CURRICULUM.title) M("CURRICULUM.title is empty");
 for (const t of CURRICULUM.topics) {
-  const n = t.sections.reduce((a, s) => a + s.lessons.length, 0);
-  const m = /\b(\w+) lessons\b/i.exec(t.desc || "");
-  if (m) {
-    const stated = WORDS.indexOf(m[1].toLowerCase()) >= 0 ? WORDS.indexOf(m[1].toLowerCase()) : Number(m[1]);
-    if (stated !== n) warn("assets/manifest.js", 0, `topic ${t.id}: desc says "${m[1]} lessons" but it has ${n}`);
+  if (["index", "progress", "review"].includes(t.slug)) M(`course ${t.id}: slug "${t.slug}" collides with a root page`);
+  if (!t.pitch) M(`course ${t.id}: missing pitch`);
+  if (!LEVELS.includes(t.level)) M(`course ${t.id}: level must be one of ${LEVELS.join(", ")}`);
+  if (!Array.isArray(t.outcomes) || !t.outcomes.length) M(`course ${t.id}: outcomes is empty`);
+  if (!Array.isArray(t.prerequisites) || !t.prerequisites.length) M(`course ${t.id}: prerequisites is empty`);
+  for (const s of t.sections) {
+    if (!s.intro) M(`module ${t.id}/${s.slug}: missing intro`);
+    for (const l of s.lessons)
+      if (!Number.isInteger(l.minutes) || l.minutes <= 0) M(`lesson ${l.id}: minutes must be a positive integer`);
   }
 }
 
 // --- 2. Per-page contract
 const relOf = (f) => path.relative(root, f);
-const targets = [...expected.keys()].filter(f => onDisk.has(f) && (!only.length || only.some(o => f === o || f.startsWith(o + path.sep))));
+const picked = (f) => onDisk.has(f) && (!only.length || only.some(o => f === o || f.startsWith(o + path.sep)));
+const targets = [...expected.keys()].filter(picked);
+const portalTargets = [...portalPages.keys()].filter(picked);
 
 for (const file of targets) {
   const rel = relOf(file);
@@ -227,13 +246,74 @@ for (const file of targets) {
   for (const n of findAll(article, n => /^(src|href)$/.test("src") && (attr(n, "src") || "").includes("../assets"))) E(n, "../assets path — use /assets");
 }
 
+// --- 3. Portal pages
+const pageExists = (href) => {
+  const clean = href.split(/[?#]/)[0];
+  if (!clean.startsWith("/")) return false;
+  const p = clean.slice(1);
+  return onDisk.has(abs(!p || p.endsWith("/") ? p + "index.html" : p));
+};
+const PORTAL_SCRIPT = "/assets/runtime/";
+/** Text nodes outside <script> and outside any [data-slot] element. */
+function* staticText(node, inSlot = false) {
+  for (const c of node.childNodes || []) {
+    if (c.nodeName === "#text") { if (!inSlot) yield c; }
+    else if (c.tagName && c.tagName !== "script" && c.tagName !== "style") yield* staticText(c, inSlot || attr(c, "data-slot") !== null);
+  }
+}
+for (const file of portalTargets) {
+  const rel = relOf(file);
+  const spec = portalPages.get(file);
+  const doc = parseHTML(await readFile(file, "utf8"));
+  const body = find(doc, n => n.tagName === "body");
+  const E = (n, m) => err(rel, typeof n === "number" ? n : line(n), m);
+  if (!body) { E(0, "no <body>"); continue; }
+  if (attr(body, "data-page") !== spec.name) E(body, `body[data-page] is "${attr(body, "data-page")}", expected "${spec.name}"`);
+
+  const navs = findAll(body, n => n.tagName === "nav" && classes(n).includes("site-nav"));
+  if (navs.length !== 1) E(body, `need exactly one nav.site-nav (found ${navs.length})`);
+  else {
+    const cur = findAll(navs[0], n => attr(n, "aria-current") === "page");
+    if (cur.length !== 1) E(navs[0], `nav.site-nav needs exactly one aria-current="page" (found ${cur.length})`);
+    else if (text(cur[0]).trim().split(/\s+/)[0] !== spec.active) E(cur[0], `aria-current should be on ${spec.active}, is on "${text(cur[0]).trim()}"`);
+  }
+
+  const crumbs = findAll(body, n => n.tagName === "nav" && classes(n).includes("crumbs"));
+  const wantCrumbs = spec.name === "course" || spec.name === "module";
+  if (wantCrumbs && crumbs.length !== 1) E(body, `need exactly one nav.crumbs (found ${crumbs.length})`);
+  if (!wantCrumbs && crumbs.length) E(crumbs[0], "unexpected nav.crumbs");
+  for (const cr of crumbs) for (const a of byTag(cr, "a"))
+    if (!pageExists(attr(a, "href") || "")) E(a, `crumb href ${attr(a, "href")} does not resolve to a generated page`);
+
+  const hrefs = new Set(byTag(body, "a").map(a => attr(a, "href")));
+  const needLink = (href, what) => { if (!hrefs.has(href)) E(body, `missing link to ${what} ${href}`); };
+  if (spec.name === "course") for (const m of spec.course.modules) {
+    needLink(m.url, `module ${m.slug}`);
+    for (const l of m.lessons) needLink(l.path, `lesson ${l.id}`);
+  }
+  if (spec.name === "module") for (const l of spec.module.lessons) needLink(l.path, `lesson ${l.id}`);
+
+  const wantSrc = PORTAL_SCRIPT + spec.script;
+  const mods = byTag(doc, "script").filter(s => attr(s, "type") === "module");
+  if (mods.length !== 1 || attr(mods[0], "src") !== wantSrc) E(mods[0] || 0, `need exactly one <script type="module" src="${wantSrc}">`);
+
+  const pd = find(body, n => n.tagName === "script" && attr(n, "id") === "portal-data");
+  if (!pd) E(body, "missing #portal-data");
+  else { try { JSON.parse(text(pd)); } catch (e) { E(pd, `#portal-data is not valid JSON: ${e.message}`); } }
+
+  for (const t of staticText(body)) {
+    const m = /\b\d+\s*\/\s*\d+\b/.exec(t.value);
+    if (m) err(rel, t.sourceCodeLocation?.startLine ?? 0, `progress-style text "${m[0]}" outside a [data-slot] (the runtime owns N / M figures)`);
+  }
+}
+
 // --- Report
 const errors = problems.filter(p => p.level === "error");
 const warns = problems.filter(p => p.level === "warn");
 if (json) {
-  console.log(JSON.stringify({ ok: !errors.length, lessons: targets.length, errors, warnings: warns }, null, 2));
+  console.log(JSON.stringify({ ok: !errors.length, lessons: targets.length, portalPages: portalTargets.length, errors, warnings: warns }, null, 2));
 } else {
   for (const p of problems) console.log(`${p.level === "error" ? "✗" : "△"} ${p.file}${p.line ? ":" + p.line : ""}  ${p.msg}`);
-  console.log(`\n${targets.length} lessons checked — ${errors.length} errors, ${warns.length} warnings`);
+  console.log(`\n${targets.length} lessons, ${portalTargets.length} portal pages checked — ${errors.length} errors, ${warns.length} warnings`);
 }
 process.exit(errors.length ? 1 : 0);

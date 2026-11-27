@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as S from "../assets/runtime/stats.js";
 import * as P from "../assets/runtime/progress.js";
 
 // Minimal localStorage for node.
@@ -10,6 +11,8 @@ beforeEach(() => {
     removeItem: k => store.delete(k),
   };
 });
+
+afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("progress store", () => {
   it("starts empty", () => {
@@ -30,11 +33,30 @@ describe("progress store", () => {
     P.recordBlock("1f-05", true);
     P.recordBlock("1f-06", true);
     let st = P.lessonStatus(P.load(), "1f");
-    expect(st).toMatchObject({ read: false, passed: 2, total: 2, complete: false });
+    expect(st).toMatchObject({ read: false, passed: 2, total: 2, complete: true });
     expect(P.load().blocks["1f-05"].attempts).toBe(2);
     P.markRead("1f");
     st = P.lessonStatus(P.load(), "1f");
     expect(st.complete).toBe(true);
+  });
+
+  it("counts only exercise ids", () => {
+    P.recordBlock("d1b-03", true);
+    P.recordBlock("d1b-05", true);
+    P.recordBlock("d1b-08", true);
+    const st = P.lessonStatus(P.load(), "d1b", ["d1b-08", "d1b-09"]);
+    expect(st).toMatchObject({ passed: 1, total: 2, complete: false, started: true });
+  });
+
+  it("is done when every exercise passes, without the read tick", () => {
+    P.recordBlock("d1b-08", true); P.recordBlock("d1b-09", true);
+    expect(P.lessonStatus(P.load(), "d1b", ["d1b-08", "d1b-09"]).complete).toBe(true);
+  });
+
+  it("no-exercise lesson is done only by the read tick", () => {
+    expect(P.lessonStatus(P.load(), "x1a", []).complete).toBe(false);
+    P.markRead("x1a");
+    expect(P.lessonStatus(P.load(), "x1a", [])).toMatchObject({ complete: true, total: 0, passed: 0 });
   });
 
   it("complete requires read when totals are unknown", () => {
@@ -63,5 +85,30 @@ describe("progress store", () => {
     P.importJSON(json);
     expect(P.load().lessons["3a"].read).toBeTruthy();
     expect(() => P.importJSON('{"version":2}')).toThrow();
+  });
+
+  it("load survives a throwing localStorage", () => {
+    vi.stubGlobal("localStorage", { getItem() { throw new Error("denied"); }, setItem() { throw new Error("denied"); } });
+    expect(P.load()).toEqual(P.empty());
+  });
+
+  it("load and importJSON normalise odd-shaped v3 stores", () => {
+    const odd = { version: 3, lessons: [1], blocks: { "x-01": null, "x-02": { passed: true, attempts: 1 } }, cards: null };
+    localStorage.setItem(P.KEY, JSON.stringify(odd));
+    const p = P.load();
+    expect(p.lessons).toEqual({});
+    expect(p.cards).toEqual({});
+    expect(Object.keys(p.blocks)).toEqual(["x-02"]);
+    const data = { lessons: {}, order: [], courses: {} };
+    expect(() => { S.dueCards(p, data); S.newCards(p, data); S.recentExercises(p, data); S.reviewHealth(p, data); }).not.toThrow();
+
+    for (const bad of [{ cards: null }, { cards: { "x#0": null } }, { blocks: { "d1a-08": null } }]) {
+      const q = P.importJSON(JSON.stringify({ version: 3, ...bad }));
+      expect(q.cards && q.blocks && q.lessons).toBeTruthy();
+      expect(Object.values(q.cards).every(c => c && typeof c === "object")).toBe(true);
+      expect(Object.values(q.blocks).every(c => c && typeof c === "object")).toBe(true);
+      expect(() => P.recordBlock("z-01", true)).not.toThrow();
+      expect(() => P.gradeCard("z-01#0", "good")).not.toThrow();
+    }
   });
 });

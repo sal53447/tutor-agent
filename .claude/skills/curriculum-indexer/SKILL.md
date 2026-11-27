@@ -12,7 +12,7 @@ generated `content/` HTML).
 
 ## Inputs
 
-- `assets/manifest.js` → `CURRICULUM.topics[].sections[].lessons[]` (order, titles, paths). Import it:
+- `assets/manifest.js` → `CURRICULUM.topics[].sections[].lessons[]` (order, titles, paths, `minutes`; course `pitch`). Import it:
   `node -e "import('./assets/manifest.js').then(m => console.log(JSON.stringify(m.allLessons().map(l => [l.id, l.src, l.title]))))"`
 - Each source's frontmatter (`title`, `goals`), its `##` headings, and the block types present (`grep -n '^::: ' <src>`).
 - The existing `INDEX.md` (update mode).
@@ -55,7 +55,7 @@ _One paragraph: what this curriculum teaches, who it's for, the arc, how to open
 
 ## Data structures & algorithms (2 lessons) — `src/dsa/`
 
-_Topic desc from the manifest._ · time
+_Topic `pitch` from the manifest._ · about N min (sum of the lessons' `minutes`)
 
 ### Foundations — `foundations/`
 

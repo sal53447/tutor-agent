@@ -2,8 +2,8 @@
 // the page contract). Content creators write only the .md; this script is the only thing that
 // writes HTML. Format spec: .claude/skills/content-format/SKILL.md.
 //
-//   npm run build                  every lesson in the manifest
-//   npm run build -- d1b           only those lesson ids
+//   npm run build                  every lesson in the manifest, plus the portal pages (scripts/portal.mjs)
+//   npm run build -- d1b           only those lesson ids (the portal pages are always rebuilt)
 //   npm run build -- --watch       rebuild on change (used by npm run dev)
 //
 // Source errors (unknown block, bad JSON, missing fence) are reported as src/…md:line and exit 1.
@@ -14,6 +14,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { Marked } from "marked";
 import YAML from "yaml";
+import { esc, escAttr, jsonScript } from "./lib/escape.mjs";
+import { writePortal } from "./portal.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const manifestURL = pathToFileURL(path.join(root, "assets", "manifest.js"));
@@ -24,8 +26,6 @@ const DEFAULT_TAGS = { bridge: "Python bridge", review: "Code review", diagram: 
 const LANG_ALIAS = { js: "javascript", ts: "typescript", py: "python", sh: "bash", "": "none" };
 const RUN_LANGS = ["js", "ts", "jsx", "tsx"];
 
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const escAttr = (s) => esc(s).replace(/"/g, "&quot;");
 
 const md = new Marked({
   gfm: true,
@@ -129,7 +129,7 @@ function renderBlock(b, lessonId) {
     const one = (r, required) => { const fs = pick(r); if (fs.length > 1) fail(`more than one \`${r}\` fence`); if (required && !fs.length) fail(`needs a \`${r}\` fence`); return fs[0]; };
     const json = (f) => { try { return JSON.parse(f.text); } catch (e) { fail(`invalid JSON: ${e.message}`); } };
     const codeOf = (f) => `<pre><code class="language-${LANG_ALIAS[f.info[0]] ?? f.info[0]}">${esc(f.text)}</code></pre>\n`;
-    const script = (o) => `<script type="application/json">${JSON.stringify(o, null, 1).replace(/<\//g, "<\\/")}</script>\n`;
+    const script = (o) => `<script type="application/json">${jsonScript(o, 1)}</script>\n`;
     const prose = rest.trim() ? renderMarkdown(rest) : "";
 
     switch (b.type) {
@@ -240,8 +240,23 @@ ${blocks.map(b => renderBlock(b, lesson.id)).join("\n\n")}
 `;
 }
 
+/** What the portal needs to know about a lesson before anyone opens it: frontmatter goals (inline HTML),
+ *  block count, exercise blocks (id + kind) and the recall cards (`### ` lines in recall blocks) as progress keys `<blockId>#<i>`. */
+export function lessonFacts(text, lessonId) {
+  const { meta, blocks } = parseSource(text);
+  const cardKeys = blocks.filter(b => b.type === "recall").flatMap(b =>
+    Array.from({ length: b.body.split("\n").filter(l => /^###\s+/.test(l)).length }, (_, i) => `${lessonId}-${b.num}#${i}`));
+  return {
+    goals: (Array.isArray(meta.goals) ? meta.goals : []).map(g => inline(String(g))),
+    blocks: blocks.length,
+    exercises: blocks.filter(b => b.type === "exercise").map(b => ({ id: `${lessonId}-${b.num}`, kind: b.attrs.kind })),
+    cards: cardKeys.length,
+    cardKeys,
+  };
+}
+
 export async function build(only = []) {
-  const { allLessons } = await import(manifestURL + "?t=" + Date.now());
+  const { CURRICULUM, allLessons, courses } = await import(manifestURL + "?t=" + Date.now());
   const lessons = allLessons();
   const errors = [];
   // Sources on disk that the manifest doesn't know about are invisible — say so.
@@ -254,15 +269,25 @@ export async function build(only = []) {
   }
   for (const f of srcFiles) if (f.endsWith(".md") && !listed.has(path.relative(root, f))) errors.push(`${path.relative(root, f)}: not in assets/manifest.js — add it or delete it`);
 
+  // Facts for every lesson on every run (also `build -- <id>`): the portal pages total across all of them.
+  const texts = {}, facts = {};
+  for (const l of lessons) {
+    try { texts[l.id] = await readFile(path.join(root, l.src), "utf8"); }
+    catch { errors.push(`${l.src}: missing (lesson ${l.id} is in the manifest)`); continue; }
+    try { facts[l.id] = lessonFacts(texts[l.id], l.id); }
+    catch (e) {
+      if (!(e instanceof SourceError)) throw e;
+      errors.push(`${l.src}:${e.line}  ${e.message}`);
+    }
+  }
+
   // content/ is fully generated: clear it on a full build so renamed/removed lessons don't linger.
   if (!only.length) await rm(path.join(root, "content"), { recursive: true, force: true });
   let n = 0;
-  for (const l of lessons.filter(l => !only.length || only.includes(l.id))) {
-    let text;
-    try { text = await readFile(path.join(root, l.src), "utf8"); }
-    catch { errors.push(`${l.src}: missing (lesson ${l.id} is in the manifest)`); continue; }
+  // A lesson whose source didn't parse has already been reported above.
+  for (const l of lessons.filter(l => (!only.length || only.includes(l.id)) && facts[l.id])) {
     try {
-      const html = renderLesson(text, l);
+      const html = renderLesson(texts[l.id], l);
       const out = path.join(root, l.path.slice(1));
       await mkdir(path.dirname(out), { recursive: true });
       await writeFile(out, html);
@@ -272,16 +297,17 @@ export async function build(only = []) {
       errors.push(`${l.src}:${e.line}  ${e.message}`);
     }
   }
-  return { built: n, errors };
+  const pages = await writePortal(root, courses(), facts, { title: CURRICULUM.title });
+  return { built: n, portal: pages.length, errors };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const only = args.filter(a => !a.startsWith("--"));
   const run = async () => {
-    const { built, errors } = await build(only);
+    const { built, portal, errors } = await build(only);
     for (const e of errors) console.log("✗ " + e);
-    console.log(`build: ${built} lessons rendered${errors.length ? `, ${errors.length} errors` : ""}`);
+    console.log(`build: ${built} lessons rendered, ${portal} portal pages${errors.length ? `, ${errors.length} errors` : ""}`);
     return errors.length;
   };
   const failed = await run();
