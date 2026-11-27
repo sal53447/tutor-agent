@@ -79,6 +79,8 @@ Code to copy is in `~/lab/tutor-agent/5/clone`:
 - **Also update `tests/portal.test.mjs`.** It compares the `lessonFacts` output with `toEqual`, so the new `blockTypes` field fails it until the expected object gets the field. (The other failing test in the clone, `manifest.test.mjs` with 60 vs 90 minutes, comes from my lab-only d2b manifest entry and goes away with the real d2b merge.)
 - `assets/concepts.json`: the educator's file, copied at `~/lab/tutor-agent/5/concepts.agreed.json`.
 
+**The PM's "is `blocks[]` worth it on day one" decision:** the PoC currently makes `blocks` required (error when empty) and `checks` optional (warning when empty). The educator's smallest day-one option is the reverse: `checks` required, `blocks` optional but validated when present. Swapping them is two lines in `concepts.mjs` plus two test expectations. The final file has both on every written entry, so it passes either way.
+
 Tiers: all of it runs on every change (milliseconds). Nothing here needs a slower tier.
 
 ## Open risks
