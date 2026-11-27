@@ -25,7 +25,7 @@ Read `assets/manifest.js` and the `INDEX.md` entries of the neighbouring lessons
 - anything the user specifically asked for.
 
 ### 1. Manifest (new lessons)
-Add `{ id, file: "<id>-<slug>.html", title }` to the section, and fix the topic `desc` lesson count. Ids are `<topicLetter><section#><letter>` (`references` in the `site-contract` skill). Don't create the source file; the author does.
+Add `{ id, file: "<id>-<slug>.html", title, minutes }` to the section. Ids are `<topicLetter><section#><letter>` (`references` in the `site-contract` skill). Don't create the source file; the author does.
 
 ### 2. `content-author`
 Spawn it with the brief. It researches, writes `src/…/<id>-<slug>.md`, and gets `build`, `validate` and `snippets` clean itself. If it reports a **format limitation** (no way to express a needed visual or exercise), decide:

@@ -134,4 +134,4 @@ Cards are `<dt>/<dd>` pairs. Per-card progress key `<blockId>#<index>` — so **
   "cards":   { "1f-17#0": { "due": "ISO", "interval": 3, "reps": 2, "lastGrade": "good" } } }
 ```
 
-A lesson is *complete* when marked read and every exercise block has passed. The learner exports this as `progress/progress.json` (Index → Export); the `tutor` agent reads it from there.
+A lesson is *complete* when every exercise block has passed; the read tick decides only lessons with no exercises. The learner exports this as `progress/progress.json` (Progress page → Export); the `tutor` agent reads it from there.
