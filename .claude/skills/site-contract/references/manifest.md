@@ -43,7 +43,7 @@ Derived helpers (import them, don't re-walk the tree): `allLessons()` (flat, ord
 
 Nothing else changes: ids, block ids, progress, links (`boot.js` resolves prev/next from the manifest at load).
 
-**Add a topic** (e.g. SQL, Docker, system design — still coding/CS)
+**Add a course** (a `topics[]` entry; any subject, e.g. linear algebra or SQL, only once it has its own card)
 1. Add a topic object with `id`, `slug`, `title`, `desc`, `bridge`, `time`, `runs`, and sections.
 2. Decide `runs`: if the code can't execute in a worker (`browser`), it's `simulated` — plan for steppers, diagrams, predict/mcq, and a shim like `sim-express.js` if a tiny runtime makes playgrounds possible.
 3. Prism: add the language to `scripts/vendor.mjs` **and** `CODE_LANGS` in `scripts/validate.mjs`, run `npm run vendor`.

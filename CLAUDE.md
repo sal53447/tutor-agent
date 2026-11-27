@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## What this repo is
 
-An **interactive learning platform** for one experienced engineer (Python background). Current topic: **data structures & algorithms, taught in JavaScript**. Lessons are interactive pages with animated step-throughs, runnable playgrounds, graded exercises and spaced-recall cards. Claude Code agents write them. Scope is coding / CS only; don't generalise it into a generic learning framework.
+A **personal teaching center** for one learner, an experienced engineer with a Python background. Each subject is a **course**: a `topics[]` entry in `assets/manifest.js`. The only active course is **data structures & algorithms, taught in JavaScript**. A new subject comes as a new course in the manifest, started on its own card. Don't build vocabulary (block types, stepper kinds, execution modes) for a subject that isn't on the board yet. Lessons are interactive pages with animated step-throughs, runnable playgrounds, graded exercises and spaced-recall cards. Claude Code agents write them.
 
 The first curriculum (53 JS/TS/Express/React/Next.js lessons) is archived in `archive/` and is out of the build. Don't revive or convert it unless asked.
 

@@ -15,7 +15,7 @@ content/<topic>/<section>/<id>-<slug>.html   generated + gitignored; the page co
 browser                                   checked by validate.mjs · run-snippets.mjs · smoke.mjs
 ```
 
-Site builders own everything below the `.md` line. You change the **vocabulary**, never a single lesson's content. Every vocabulary change ships as one unit:
+Site builders own everything below the `.md` line. You change the **vocabulary**, never a single lesson's content. Vocabulary is added for a course that is on the board, never speculatively for a future subject. Every vocabulary change ships as one unit:
 
 1. `scripts/build.mjs`: parse it from the source.
 2. Runtime: the renderer or widget in `assets/runtime/widgets/`, plus styles in `assets/styles.css` (theme tokens only, both themes).

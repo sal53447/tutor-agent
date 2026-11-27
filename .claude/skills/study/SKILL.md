@@ -1,6 +1,6 @@
 ---
 name: study
-description: Learner entry point for this curriculum. It runs a study session with the tutor agent. Use when the user wants to learn, review or be quizzed, or asks a data-structures/algorithms question in the context of the lessons: "/study d1b", "/study dsa", "/study due", "/study quiz dsa", "what should I do next", "explain the loop invariant again", "quiz me on binary search", "I don't get amortized analysis". Reads INDEX.md and the learner's exported progress/progress.json, then drives the tutor agent.
+description: Learner entry point for the teaching center (active course: DSA). It runs a study session with the tutor agent. Use when the user wants to learn, review or be quizzed, or asks a data-structures/algorithms question in the context of the lessons: "/study d1b", "/study dsa", "/study due", "/study quiz dsa", "what should I do next", "explain the loop invariant again", "quiz me on binary search", "I don't get amortized analysis". Reads INDEX.md and the learner's exported progress/progress.json, then drives the tutor agent.
 ---
 
 # study
