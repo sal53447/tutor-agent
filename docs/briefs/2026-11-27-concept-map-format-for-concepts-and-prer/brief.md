@@ -49,7 +49,7 @@ Block and card ids are read through build.mjs `lessonFacts`, not a second parser
 
 ## Build scope (for the builder)
 
-1. Copy from `~/lab/tutor-agent/5/clone`:
+1. Copy from `docs/agents/test-engineer/reports/5-artifacts/`. These are the lab files, kept there so they survive `lab rm`. [Report](../../agents/test-engineer/reports/5-concept-map-checks.md).
    - `scripts/lib/concepts.mjs` (a pure `checkConcepts`, about 170 lines);
    - validate.mjs section 1b;
    - `tests/concepts.test.mjs` (19 tests).

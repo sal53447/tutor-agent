@@ -1,0 +1,48 @@
+diff --git a/scripts/build.mjs b/scripts/build.mjs
+index 42c3b0e..f668926 100644
+--- a/scripts/build.mjs
++++ b/scripts/build.mjs
+@@ -252,6 +252,7 @@ export function lessonFacts(text, lessonId) {
+     exercises: blocks.filter(b => b.type === "exercise").map(b => ({ id: `${lessonId}-${b.num}`, kind: b.attrs.kind })),
+     cards: cardKeys.length,
+     cardKeys,
++    blockTypes: Object.fromEntries(blocks.map(b => [`${lessonId}-${b.num}`, b.type])),
+   };
+ }
+ 
+diff --git a/scripts/validate.mjs b/scripts/validate.mjs
+index c661c02..de2dceb 100644
+--- a/scripts/validate.mjs
++++ b/scripts/validate.mjs
+@@ -12,6 +12,8 @@
+ import { readFile, readdir, stat } from "node:fs/promises";
+ import path from "node:path";
+ import { pathToFileURL } from "node:url";
++import { checkConcepts } from "./lib/concepts.mjs";
++import { lessonFacts } from "./build.mjs";
+ import { parseHTML, attr, classes, find, findAll, children, text, line, byTag } from "./lib/html.mjs";
+ 
+ const root = path.resolve(import.meta.dirname, "..");
+@@ -83,6 +85,22 @@ for (const t of CURRICULUM.topics) {
+   }
+ }
+ 
++// --- 1b. Concept map (assets/concepts.json)
++{
++  const t0 = performance.now();
++  const f = path.join(root, "assets", "concepts.json");
++  let map = null;
++  try { map = JSON.parse(await readFile(f, "utf8")); }
++  catch (e) { err("assets/concepts.json", 0, e.code === "ENOENT" ? "missing" : `invalid JSON: ${e.message}`); }
++  if (map) {
++    const facts = {};
++    for (const l of lessons) { try { facts[l.id] = lessonFacts(await readFile(path.join(root, l.src), "utf8"), l.id); } catch { /* build reports unreadable sources */ } }
++    const { problems: cp } = checkConcepts(map, lessons, CURRICULUM.topics.map(t => t.id), facts);
++    for (const p of cp) (p.level === "error" ? err : warn)("assets/concepts.json", 0, p.msg);
++  }
++  if (process.env.CONCEPTS_TIMING) console.error(`concepts check ${(performance.now() - t0).toFixed(2)} ms`);
++}
++
+ // --- 2. Per-page contract
+ const relOf = (f) => path.relative(root, f);
+ const picked = (f) => onDisk.has(f) && (!only.length || only.some(o => f === o || f.startsWith(o + path.sep)));
