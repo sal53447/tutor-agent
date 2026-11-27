@@ -136,7 +136,7 @@ git commit -m "card #20: npm run lesson -- <id> runs all four gates for one less
 - [ ] **Step 1: `content-author.md`.**
   - Rename the section to "Report (≤ 13 lines)".
   - Append: the last line of the report is the lesson's finished INDEX.md entry, `- **<id> — <title>** — <1–2 sentences>`, written by the summary rules in `.claude/skills/curriculum-indexer/SKILL.md` § "Summary rules", which the author reads directly. On a revision, return the updated line.
-  - In "Work order" step 4, change the proof commands to `npm run lesson -- <id>`. Keep the note that `output` fences come from running the code.
+  - Leave the author's own proof commands ("Work order" step 4) unchanged. The design doesn't touch them, and smoke needs a `CHROME` that an author's shell may not have.
 
 - [ ] **Step 2: `add-lesson/SKILL.md`.**
   - **Step 2:** the author's report ends with its INDEX.md line.
