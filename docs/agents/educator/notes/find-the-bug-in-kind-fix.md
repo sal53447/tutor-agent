@@ -1,0 +1,3 @@
+summary: Find-the-bug fits today's `kind=fix`: a private `__ai` copy in tests + a `counterexample` const grades "find"; "explain" is only an mcq until a `kind=bug` widget exists.
+
+Pattern, proven on d1b #18/#20 (card #9): the starter is the AI code plus its passing checks plus `const counterexample`. Test 1 asserts `__ai(ce) !== oracle(ce)`. Tests 2+ are the spec, with neutral messages. Hangs are capped inside the tests (a step guard, or a `valueOf` counter that throws). `tag="AI code review"` works on exercises. Full source: docs/briefs/2026-11-27-find-the-bug-exercises-ai-era-assessment/educator.md.
