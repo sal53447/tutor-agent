@@ -69,3 +69,22 @@ Do cut 2 first and see if it makes the re-review empty
    manifest/INDEX diff) is in `docs/agents/test-engineer/reports/10-artifacts/`, so it survives
    lab rm; the builder can take it from there.
 3. **Cuts 1–3** above, each a card; cut 1 should also measure the MCP-free profile.
+
+## Build scope (Pouyan, 2026-11-27)
+
+Bring the lab lesson into the repo, nothing else. Cuts 1–3 are separate cards. Smoke on dev is
+already fixed (`CHROME=<path>` in `scripts/smoke.mjs`), so item 1 above is closed.
+
+- **Source:** `docs/agents/test-engineer/reports/10-artifacts/d1c-two-pointers.md` and
+  `manifest-index.diff` there. Ignore `smoke.mjs` and `package-lock.json` from the lab.
+- **New id: `d2b`, not `d1c`.** The #6 course plan
+  ([educator](../2026-11-27-curriculum-research-for-one-subject/educator.md)) reserves d1c for
+  "Recursion and the call stack" and d2b for "Two pointers and sliding window", module
+  **M2 Hashing and linear structures**. Ids are permanent once in the manifest.
+  - File: `src/dsa/<M2 section slug>/d2b-two-pointers.md`; every block id `d1c-NN` becomes `d2b-NN`.
+  - Manifest: add the M2 section (title "Hashing and linear structures") after Foundations, with
+    d2b as its only lesson for now. The manifest has changed since the lab diff (course metadata,
+    lesson `minutes`), so write the entry in today's shape, not by applying the diff.
+  - INDEX.md: the lab's line, under the new section, with the id changed.
+  - Sliding window and d2a come later with the M2 lessons; don't write them now.
+- **Done when:** `npm run check` is clean for d2b (with `CHROME=` on dev) and the INDEX line is in.
