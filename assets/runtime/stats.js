@@ -18,7 +18,12 @@ export function lessonState(p, L) {
   return { state, passed: st.passed, total: st.total, lastActive: last };
 }
 
-const knownCards = (p, data) => Object.keys(p.cards).filter(id => data.lessons[lessonOf(id)]);
+// Card keys that exist in the curriculum. Orphans (a removed recall block or card) are ignored, since
+// review never shows them. PortalData without `cardKeys` falls back to matching the lesson id.
+const knownCards = (p, data) => Object.keys(p.cards).filter(id => {
+  const L = data.lessons[lessonOf(id)];
+  return L && (!Array.isArray(L.cardKeys) || L.cardKeys.includes(id));
+});
 
 export function dueCards(p, data, at = new Date()) {
   return knownCards(p, data).filter(id => p.cards[id].due && new Date(p.cards[id].due) <= at);

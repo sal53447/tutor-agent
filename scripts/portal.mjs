@@ -12,7 +12,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { esc, escAttr, jsonScript } from "./lib/escape.mjs";
 
-const NO_FACTS = { goals: [], blocks: 0, exercises: [], cards: 0 };
+const NO_FACTS = { goals: [], blocks: 0, exercises: [], cards: 0, cardKeys: [] };
 const factsOf = (facts, id) => facts[id] || NO_FACTS;
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -34,7 +34,7 @@ export function portalData(courses, facts) {
       data.modules[`${c.slug}/${m.slug}`] = { title: m.title, url: m.url, number: m.number, lessons: m.lessons.map(l => l.id) };
       for (const l of m.lessons) {
         const f = factsOf(facts, l.id);
-        data.lessons[l.id] = { id: l.id, path: l.path, title: l.title, course: c.slug, module: m.slug, exercises: f.exercises, cards: f.cards };
+        data.lessons[l.id] = { id: l.id, path: l.path, title: l.title, course: c.slug, module: m.slug, exercises: f.exercises, cards: f.cards, cardKeys: f.cardKeys || [] };
         data.order.push(l.id);
       }
     }

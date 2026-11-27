@@ -14,6 +14,20 @@ const data = {
 const at = new Date(2026, 10, 27, 12);
 const iso = (d, h = 12) => new Date(2026, 10, d, h).toISOString();
 
+describe("orphan card keys", () => {
+  it("ignores cards whose key is not in the lesson's cardKeys", () => {
+    const d = { ...data, lessons: { ...data.lessons, a1a: { ...data.lessons.a1a, cardKeys: ["a1a-05#0", "a1a-05#1"] } } };
+    const p = empty();
+    const due = iso(26);
+    p.cards["a1a-05#0"] = { due, interval: 1, reps: 1, lastGrade: "good" };
+    p.cards["a1a-09#0"] = { due, interval: 1, reps: 1, lastGrade: "good" }; // block removed
+    p.cards["a1a-05#7"] = { due, interval: 1, reps: 1, lastGrade: "good" }; // card removed
+    expect(S.dueCards(p, d, at)).toEqual(["a1a-05#0"]);
+    expect(S.reviewHealth(p, d, at)).toMatchObject({ inRotation: 1, dueNow: 1 });
+    expect(S.newCards(p, d)).toBe(2); // 3 total - 1 known
+  });
+});
+
 describe("portal stats", () => {
   it("stats on empty progress", () => {
     const p = empty();

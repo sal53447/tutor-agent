@@ -241,14 +241,17 @@ ${blocks.map(b => renderBlock(b, lesson.id)).join("\n\n")}
 }
 
 /** What the portal needs to know about a lesson before anyone opens it: frontmatter goals (inline HTML),
- *  block count, exercise blocks (id + kind) and the number of recall cards (`### ` lines in recall blocks). */
+ *  block count, exercise blocks (id + kind) and the recall cards (`### ` lines in recall blocks) as progress keys `<blockId>#<i>`. */
 export function lessonFacts(text, lessonId) {
   const { meta, blocks } = parseSource(text);
+  const cardKeys = blocks.filter(b => b.type === "recall").flatMap(b =>
+    Array.from({ length: b.body.split("\n").filter(l => /^###\s+/.test(l)).length }, (_, i) => `${lessonId}-${b.num}#${i}`));
   return {
     goals: (Array.isArray(meta.goals) ? meta.goals : []).map(g => inline(String(g))),
     blocks: blocks.length,
     exercises: blocks.filter(b => b.type === "exercise").map(b => ({ id: `${lessonId}-${b.num}`, kind: b.attrs.kind })),
-    cards: blocks.filter(b => b.type === "recall").reduce((n, b) => n + b.body.split("\n").filter(l => /^###\s+/.test(l)).length, 0),
+    cards: cardKeys.length,
+    cardKeys,
   };
 }
 

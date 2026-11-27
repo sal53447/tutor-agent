@@ -60,6 +60,7 @@ describe("lessonFacts", () => {
       goals: ["a"], blocks: 6,
       exercises: [{ id: "x1a-04", kind: "complete" }, { id: "x1a-05", kind: "mcq" }],
       cards: 2,
+      cardKeys: ["x1a-06#0", "x1a-06#1"],
     });
   });
 });
