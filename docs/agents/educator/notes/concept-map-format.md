@@ -1,0 +1,3 @@
+summary: Concept map (#5) = assets/concepts.json, concepts {id <course>.<slug>, prerequisites, status?:assumed, taught[{lesson, level, blocks, checks, planned?}], misconceptions[{id, belief, fix, probes}]}; mastery = share of `checks` passed in progress.json.
+
+Agreed with test-engineer on card #5 (2026-11-27). Level is per (concept, lesson) and means what that lesson's checks ask. `checks`/`probes` are exercise ids or recall card keys `<block>#i` (same as progress keys). Order check is within one course only. An unmapped written lesson is an error. Filled M1-M2 file: docs/agents/educator/reports/5-artifacts/concepts.json.
