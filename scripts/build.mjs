@@ -110,6 +110,9 @@ export function renderMarkdown(src) {
   return md.parse(out.join("\n"));
 }
 const inline = (s) => md.parseInline(s.trim());
+// Frontmatter goals land on portal pages that carry no KaTeX CSS, so they are rendered without math.
+const mdNoMath = new Marked({ gfm: true });
+const inlineNoMath = (s) => mdNoMath.parseInline(s.trim());
 
 // --- Source → blocks
 export function parseSource(text) {
@@ -317,7 +320,7 @@ export function lessonFacts(text, lessonId) {
   const cardKeys = blocks.filter(b => b.type === "recall").flatMap(b =>
     Array.from({ length: b.body.split("\n").filter(l => /^###\s+/.test(l)).length }, (_, i) => `${lessonId}-${b.num}#${i}`));
   return {
-    goals: (Array.isArray(meta.goals) ? meta.goals : []).map(g => inline(String(g))),
+    goals: (Array.isArray(meta.goals) ? meta.goals : []).map(g => inlineNoMath(String(g))),
     blocks: blocks.length,
     exercises: blocks.filter(b => b.type === "exercise").map(b => ({ id: `${lessonId}-${b.num}`, kind: b.attrs.kind })),
     cards: cardKeys.length,

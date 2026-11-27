@@ -111,7 +111,7 @@ for (const file of targets) {
   for (const href of links) if (/^https?:/.test(href || "")) E(0, `external stylesheet ${href} — vendor it under /assets/vendor`);
   // KaTeX stylesheet iff the page has math (visible markup, or inside JSON script text such as MCQ options)
   const hasMath = findAll(body, n => classes(n).includes("katex")).length > 0 ||
-    byTag(doc, "script").some(n => attr(n, "type") === "application/json" && text(n).includes("katex"));
+    byTag(doc, "script").some(n => attr(n, "type") === "application/json" && /class=\\?"katex/.test(text(n)));
   const hasKatexLink = links.includes(KATEX_CSS);
   if (hasMath && !hasKatexLink) E(0, "page has math but no KaTeX stylesheet link");
   if (!hasMath && hasKatexLink) E(0, "KaTeX stylesheet linked but the page has no math");

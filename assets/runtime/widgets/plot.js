@@ -54,7 +54,7 @@ export async function mount(block) {
   let label = "Plot";
   if (caption) {
     const c = caption.cloneNode(true);
-    c.querySelectorAll(".katex-html").forEach((el) => el.remove()); // keep the MathML text, drop the visual duplicate
+    c.querySelectorAll(".katex-html, annotation").forEach((el) => el.remove()); // keep the MathML text, drop the visual duplicate
     label = c.textContent.replace(/\s+/g, " ").trim() || label;
   }
   const board = h("div", { class: "plot-board", id: `${block.id}-board`, role: "img", "aria-label": label });

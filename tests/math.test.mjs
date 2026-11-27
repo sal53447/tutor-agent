@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { renderLesson } from "../scripts/build.mjs";
+import { renderLesson, lessonFacts } from "../scripts/build.mjs";
 import { SRC } from "./fixtures/lesson-src.mjs";
 
 const lesson = { id: "x1a", title: "T", src: "src/x.md", topic: { title: "Topic" } };
@@ -60,5 +60,12 @@ describe("math", () => {
     const html = renderLesson(SRC, lesson);
     expect(html).not.toContain("katex");
     expect(html).toBe(readFileSync(new URL("./fixtures/lesson-src.expected.html", import.meta.url), "utf8"));
+  });
+  it("goals are rendered without math", () => {
+    const g = (goal) => lessonFacts(`---\nid: x1a\ngoals:\n  - "${goal}"\n---\n::: concept #01\nx\n:::\n`, "x1a").goals;
+    const ok = g("know $x$ well");
+    expect(ok[0]).toContain("$x$");
+    expect(ok[0]).not.toContain("katex");
+    expect(() => g("bad $\\frac{$ tex")).not.toThrow();
   });
 });
