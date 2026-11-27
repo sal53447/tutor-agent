@@ -65,5 +65,7 @@ Do cut 2 first and see if it makes the re-review empty
 2. **Bring d1c into the repo.** The lesson is good (checks clean, reviewer verdict "ship"). Copy
    `src/dsa/foundations/d1c-two-pointers.md` and the manifest + INDEX.md lines from
    `~/lab/tutor-agent/10/clone`, **not** `scripts/smoke.mjs` or `package-lock.json`. This must
-   happen before `board lab rm 10`; it's project code, so a builder card.
+   happen before `board lab rm 10`; it's project code, so a builder card. A safety copy (lesson +
+   manifest/INDEX diff) is in `docs/agents/test-engineer/reports/10-artifacts/`, so it survives
+   lab rm; the builder can take it from there.
 3. **Cuts 1–3** above, each a card; cut 1 should also measure the MCP-free profile.
