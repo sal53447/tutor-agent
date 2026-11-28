@@ -41,7 +41,7 @@ npm run lesson -- <id>
 All four gates (build, validate, snippets, smoke) for that lesson, one line each; a failed gate's output follows the summary. Set `CHROME=<path>` where Google Chrome isn't installed. Run the full `npm run check` before a merge. Send failures back to the same author agent via SendMessage.
 
 ### 4. `content-reviewer`
-Spawn it with the brief's goals and the source path. Route findings:
+Spawn it with the brief's goals, the source path, and the author's cap-proof lines (if any). Route findings:
 - BLOCKING/SHOULD about content → `content-author` (SendMessage, same agent);
 - renderer/widget issues → `site-builder`.
 
