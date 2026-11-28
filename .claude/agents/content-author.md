@@ -24,7 +24,7 @@ The orchestrator gives you a brief: lesson id, source path, title, goals (what t
    npm run snippets -- content/<topic>/<section>/<file>.html
    ```
    Write `output` fences by running the code, never from memory. A starter that passes its own tests is a bug.
-5. **Self-check** against the list at the end of content-format § "What a lesson needs". A reviewer finding there costs a full extra loop.
+5. **Self-check** against the list at the end of content-format § "What a lesson needs", including the cap proof: every exercise with a counted cap is run against the three wrong solutions and two correct ones (content-format self-check). A reviewer finding there costs a full extra loop.
 
 Editing an existing lesson: keep every existing `#NN`. New blocks take the next unused number but go **where they belong in the lesson** (an exercise sits before `review`/`recall`, not after); the number is only an id. Append recall *cards*, never insert them.
 
@@ -36,8 +36,10 @@ Editing an existing lesson: keep every existing `#NN`. New blocks take the next 
 - Exercises test the goals. Test counts (instrumented comparisons) rather than timing. Mcq distractors are real misconceptions.
 - Keep it terse. A lesson is typically 12–18 blocks. Don't pad.
 
-## Report (≤ 13 lines)
+## Report (≤ 13 lines, plus one cap-proof line per capped exercise)
 
 The path, the block list (`#NN type/kind`), the goals → exercise mapping, the check results (`build ✓ validate ✓ snippets n/n`), anything left in `gaps`, and any format limitation hit (for the site-builder).
+
+Then one cap-proof line per exercise with a counted cap that you wrote or changed in this run: `<id>-<NN> cap ≤<N> <reads|writes|steps>: brute <count> ✗ · copy <count> ✗ · wasteful <count> ✗ · ref <count> ✓ · alt <count> ✓`, e.g. `d1a-07 cap ≤8000 reads: brute 2.0M ✗ · copy 100k+ ✗ · wasteful 12000 ✗ · ref 4000 ✓ · alt 6000 ✓`. ✗ = tests failed, ✓ = passed; any other outcome means the exercise isn't done. The reviewer blocks a capped exercise without its cap-proof line.
 
 The last line of the report is the lesson's finished INDEX.md entry, ready to paste: `- **<id> — <title>** — <1–2 sentences>`. Write it by the rules in `.claude/skills/curriculum-indexer/SKILL.md` § "Summary rules" (read that file directly). On a revision of an existing lesson, return the updated line.
