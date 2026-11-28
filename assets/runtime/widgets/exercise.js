@@ -31,12 +31,13 @@ export function mount(block, ctx) {
   const status = h("span", { class: "chip ex-status" });
   blockChips(block).append(h("span", { class: "chip acc ex-kind" }, kind), status);
   if (mode === "express") blockChips(block).append(h("span", { class: "chip" }, "express (simulated)"));
-  const paintStatus = () => {
-    const b = load().blocks[block.id];
+  // Paint from the store recordBlock returns: on fixture pages (or without localStorage) load() reads back empty.
+  const paintStatus = (p = load()) => {
+    const b = p.blocks[block.id];
     const [text, cls] = b?.passed ? ["✓ Passed", "ok"] : b?.attempts > 0 ? [`✗ ${b.attempts} ${b.attempts === 1 ? "try" : "tries"}`, "bad"] : ["Not yet", ""];
     status.textContent = text;
     status.className = `chip ex-status${cls ? " " + cls : ""}`;
-    block.classList.toggle("passed", !!b?.passed);
+    if (b?.passed) block.classList.add("passed"); // never removed: a fixture store forgets between runs
   };
   paintStatus();
 
@@ -45,8 +46,7 @@ export function mount(block, ctx) {
   const fill = (...els) => body.append(...els.filter(Boolean)); // append() would print a null as "null"
 
   const setPassed = (ok) => {
-    recordBlock(block.id, ok);
-    paintStatus();
+    paintStatus(recordBlock(block.id, ok));
     if (ok) toast("Exercise passed");
   };
 
