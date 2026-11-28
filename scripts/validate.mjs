@@ -12,7 +12,8 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseSource } from "./build.mjs";
+import { parseSource, lessonFacts } from "./build.mjs";
+import { checkConcepts } from "./lib/concepts.mjs";
 import { parseHTML, attr, classes, find, findAll, children, text, line, byTag } from "./lib/html.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -83,6 +84,22 @@ for (const t of CURRICULUM.topics) {
     for (const l of s.lessons)
       if (!Number.isInteger(l.minutes) || l.minutes <= 0) M(`lesson ${l.id}: minutes must be a positive integer`);
   }
+}
+
+// --- 1b. Concept map (assets/concepts.json)
+{
+  const t0 = performance.now();
+  const f = path.join(root, "assets", "concepts.json");
+  let map = null;
+  try { map = JSON.parse(await readFile(f, "utf8")); }
+  catch (e) { err("assets/concepts.json", 0, e.code === "ENOENT" ? "missing" : `invalid JSON: ${e.message}`); }
+  if (map) {
+    const facts = {};
+    for (const l of lessons) { try { facts[l.id] = lessonFacts(await readFile(path.join(root, l.src), "utf8"), l.id); } catch { /* build reports unreadable sources */ } }
+    const { problems: cp } = checkConcepts(map, lessons, CURRICULUM.topics.map(t => t.id), facts);
+    for (const p of cp) (p.level === "error" ? err : warn)("assets/concepts.json", 0, p.msg);
+  }
+  if (process.env.CONCEPTS_TIMING) console.error(`concepts check ${(performance.now() - t0).toFixed(2)} ms`);
 }
 
 // Lesson pages carry no accent borders (no border-left stripes). Checked once per run.

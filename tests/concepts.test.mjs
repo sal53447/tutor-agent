@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { checkConcepts } from "../scripts/lib/concepts.mjs";
+import { lessonFacts } from "../scripts/build.mjs";
+import { CURRICULUM, allLessons } from "../assets/manifest.js";
 
+const root = new URL("../", import.meta.url);
 const dsa = { id: "dsa" }, la = { id: "la" }, ml = { id: "ml" };
 const L = (id, topic = dsa) => ({ id, topic });
 // Fake lessonFacts: each lesson has teaching block -01, exercise -02, recall -03 with two cards.
@@ -17,6 +21,13 @@ const warns = (ps) => ps.filter(p => p.level === "warn").map(p => p.msg);
 const both = () => [C("dsa.x", [], [T("a1")]), C("dsa.y", ["dsa.x"], [T("a2")])];
 
 describe("concept map", () => {
+  it("the repo's concepts.json has no errors against the manifest and sources", () => {
+    const lessons = allLessons();
+    const facts = Object.fromEntries(lessons.map(l => [l.id, lessonFacts(readFileSync(new URL(l.src, root), "utf8"), l.id)]));
+    const map = JSON.parse(readFileSync(new URL("assets/concepts.json", root), "utf8"));
+    expect(errs(checkConcepts(map, lessons, CURRICULUM.topics.map(t => t.id), facts).problems)).toEqual([]);
+  });
+
   it("clean map: no problems", () => expect(run(both())).toEqual([]));
 
   it("bad shape", () => {
