@@ -25,7 +25,7 @@ The code is easy. Getting it right is not, and the only reliable tool is a **loo
 The loop condition is not a style choice. It is "the range still contains a candidate", written in whichever convention you picked. Every branch must also **shrink** the range, or the loop never ends.
 :::
 
-::: stepper #02 kind=array
+::: stepper #02 kind=array title="Watch it run: search for 23"
 Closed range, searching for 23. `cmp` counts three-way comparisons of `a[mid]` with `x`: the `===` and `<` tests on one probe count once.
 ```json
 { "code": "let lo = 0, hi = a.length - 1;\nwhile (lo <= hi) {\n  const mid = (lo + hi) >> 1;\n  if (a[mid] === x) return mid;\n  if (a[mid] < x) lo = mid + 1;\n  else hi = mid - 1;\n}\nreturn -1;",
@@ -52,7 +52,7 @@ Closed range, searching for 23. `cmp` counts three-way comparisons of `a[mid]` w
 ```
 :::
 
-::: playground #03
+::: playground #03 title="Try it: search and break the loop"
 Try: search for `72` (last cell) and `4` (absent). Then change `hi = mid - 1` to `hi = mid`: finding `23` still works, but searching for `4` never finishes and the run times out after 3 s. That is the no-progress bug from #07.
 ```js
 function search(a, x) {
@@ -94,7 +94,7 @@ function lowerBound(a, x) {
 Why `lo < hi`: when `lo == hi` the range `[lo, hi)` is empty and the invariant says the answer is in `[lo, lo]`, so it is `lo`. With `lo <= hi` the body runs anyway with `mid == lo == hi`. If `a[mid] >= x` (which is where every search ends up), `hi = mid` changes nothing and the loop hangs; it only escapes in the `lo = mid + 1` case, returning `lo` one too far. When the answer is `a.length` it also reads `a[a.length]`, which is `undefined`. Why `hi = mid` and not `mid - 1`: `mid` itself may be the first `>= x`, and the invariant says `hi` is a *possible answer*. Why this terminates: `lo <= mid < hi`, so `lo = mid + 1` raises `lo` and `hi = mid` lowers `hi`. The range shrinks every time.
 :::
 
-::: stepper #05 kind=array
+::: stepper #05 kind=array title="Watch it run: lower bound"
 Lower bound of 2 in an array with duplicates. `hi` is exclusive and can sit one past the last cell (dashed); the window runs to `hi - 1`.
 ```json
 { "code": "let lo = 0, hi = a.length;\nwhile (lo < hi) {\n  const mid = (lo + hi) >> 1;\n  if (a[mid] < x) lo = mid + 1;\n  else hi = mid;\n}\nreturn lo;",
@@ -123,7 +123,7 @@ Lower bound of 2 in an array with duplicates. `hi` is exclusive and can sit one 
 ```
 :::
 
-::: bridge #06
+::: bridge #06 title="Python bridge: bisect and midpoints"
 `bisect.bisect_left(a, x)` is `lowerBound(a, x)`. `bisect.bisect_right(a, x)` is **upper bound**: the first index with `a[i] > x`; change `a[mid] < x` to `a[mid] <= x`. So `bisect_right - bisect_left` counts occurrences of `x`. JS has no `bisect` in the standard library, so you write it.
 
 > [!py] Midpoints
@@ -137,7 +137,7 @@ Lower bound of 2 in an array with duplicates. `hi` is exclusive and can sit one 
 3. **Float midpoint.** Covered in the bridge. `undefined < x` is `false`, so the search drifts one way and returns -1 or the wrong slot with no error.
 :::
 
-::: exercise #08 kind=predict
+::: exercise #08 kind=predict title="Midpoint expressions"
 What does each midpoint expression print for `lo = 0, hi = 5`? Order: float division, shift, floor.
 ```js
 const lo = 0, hi = 5;
@@ -154,7 +154,7 @@ Only one of them is not an integer.
 ```
 :::
 
-::: exercise #09 kind=fix
+::: exercise #09 kind=fix title="Fix the search"
 `search` should return an index of `x` or -1, but it never finishes on some inputs. A step counter turns the hang into an error so the tests can report it. Fix the bug.
 ```js
 function search(a, x) {
@@ -206,7 +206,7 @@ Trace `search([1, 3, 5, 7], 7)` by hand until `lo` stops changing.
 ```
 :::
 
-::: exercise #17 kind=complete
+::: exercise #17 kind=complete title="Write binary search"
 Implement `binarySearch(a, x)` on a sorted array: an index of `x`, or -1. Use the closed range `[lo, hi]`. Test contract: every element is found, misses (including a target larger than all elements) return -1, no read is outside `0..length-1`, and on 1024 items you may read the array at most 11 times, so read `a[mid]` once per iteration.
 ```js
 function binarySearch(a, x) {
@@ -259,7 +259,7 @@ The midpoint must be an integer: `Math.floor((lo + hi) / 2)`.
 ```
 :::
 
-::: exercise #10 kind=complete
+::: exercise #10 kind=complete title="Write lowerBound"
 Implement `lowerBound(a, x)`: the first index with `a[i] >= x`, or `a.length`. Use `[lo, hi)`. Test contract: results must match a linear scan, and on 1024 items you may read the array at most 11 times (`ceil(log2(1025))`), so read `a[mid]` once per iteration.
 ```js
 function lowerBound(a, x) {
@@ -332,7 +332,7 @@ function isqrt(n) {
 The loop body is the lower-bound loop with the array read replaced by a predicate. Search space 10^15 costs about 50 steps. `>> 1` would truncate to int32 here and give wrong answers, which is the one place that shortcut bites.
 :::
 
-::: playground #16
+::: playground #16 title="Try it: midpoint on big inputs"
 Try: swap `Math.floor((lo + hi) / 2)` for `(lo + hi) >> 1` and rerun the last call.
 ```js
 function isqrt(n) {
@@ -351,7 +351,7 @@ console.log(isqrt(99), isqrt(100), isqrt(10 ** 12));
 ```
 :::
 
-::: exercise #12 kind=complete
+::: exercise #12 kind=complete title="Write isqrt"
 Implement `isqrt(n)`: the largest integer `r` with `r * r <= n`, using binary search on `r`. Don't use `Math.sqrt`. Test contract: for the huge case, `n` is an object whose `valueOf` counts reads and returns 10^15, so `n + 1` and `mid * mid <= n` coerce it and each use counts. You may touch `n` at most 70 times (about 50 iterations plus setup), which a linear scan can't meet.
 ```js
 function isqrt(n) {
@@ -395,7 +395,7 @@ Answer is `lo - 1` when the loop ends. Midpoint: `Math.floor((lo + hi) / 2)`, be
 ```
 :::
 
-::: exercise #13 kind=mcq
+::: exercise #13 kind=mcq title="A teammate's loop change"
 `lowerBound` uses `while (lo < hi)` with `hi = a.length`. A teammate changes the condition to `lo <= hi` and leaves the rest. What happens?
 - [ ] Nothing, it just does one extra comparison
 - [x] Once `lo == hi` the body still runs with `mid == lo`; `hi = mid` then changes nothing, so the loop hangs on almost every input
@@ -406,7 +406,7 @@ With `[lo, hi)` half-open, `lo == hi` means empty. Entering the body there gives
 ```
 :::
 
-::: review #14
+::: review #14 title="Review: binary search in practice"
 - **Unsorted or wrongly sorted input.** Binary search never checks. `[10, 9, 1].sort()` is lexicographic and breaks numeric search. Sort with `(a, b) => a - b`, and use the same ordering in the search comparison.
 - **Objects and strings.** `<` on objects is meaningless. Take a key function or comparator, and search the same key the data is sorted by.
 - **Exact search on duplicates.** Any matching index may come back. If callers need first, last or a count, build on lower and upper bound, not on `===`.
@@ -414,7 +414,7 @@ With `[lo, hi)` half-open, `lo == hi` means empty. Entering the body there gives
 - **Floats as the search space.** Searching a real range, loop a fixed iteration count (e.g. 60) rather than testing `lo < hi`, since `(lo + hi) / 2` can stall on adjacent doubles.
 :::
 
-::: recall #15
+::: recall #15 title="Recall: binary search"
 ### What does the closed-range binary search invariant say, and what loop condition follows?
 If the target exists, its index is in `[lo, hi]`. The range is empty when `lo > hi`, so loop `while (lo <= hi)`.
 

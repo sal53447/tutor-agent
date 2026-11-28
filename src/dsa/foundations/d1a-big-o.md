@@ -28,7 +28,7 @@ Big-O is a statement about how the number of basic operations grows with input s
 O(f(n)) is an upper bound on growth, not an exact speed. It tells you what happens when `n` grows 10x or 1000x, which is where code that looked fine in testing falls over.
 :::
 
-::: stepper #02 kind=array
+::: stepper #02 kind=array title="Watch it run: counting a pair loop"
 Count the inner body of a pair loop on 4 elements. `ops` is the number of times `ops++` has run.
 ```json
 { "code": "let ops = 0;\nfor (let i = 0; i < n; i++)\n  for (let j = i + 1; j < n; j++)\n    ops++;",
@@ -72,7 +72,7 @@ Details that decide the class:
 - Space is counted the same way: the extra memory you allocate (and the recursion depth). A single `Set` of the input is O(n) space; in-place two-pointer work is O(1).
 :::
 
-::: playground #04
+::: playground #04 title="Try it: count the shapes"
 Count shapes instead of timing them. Try: change `8` and `16` to `16` and `32`. The `single` column doubles, `halving` gains 1, `nested` quadruples, `calls` for fib multiplies by about 1.6 per +1 of n (try `fib(20)` vs `fib(21)`).
 ```js
 function count(n) {
@@ -125,7 +125,7 @@ It reads like one loop and costs a nested one. A `Set` turns the inner scan into
 > V8 can trim the front of an array cheaply and implements `+=` on strings as ropes, so both patterns can look fast in a microbenchmark. Neither is promised. Use an index (`head++`) for a queue, and collect pieces in an array and `join("")` when building a big string, so the cost doesn't depend on the engine.
 :::
 
-::: bridge #06
+::: bridge #06 title="Python bridge: cost of list operations"
 The same traps exist in Python, with different names for the fixes:
 
 ```py
@@ -148,7 +148,7 @@ JS has no `deque` in the standard library. A queue is an array plus a `head` ind
 > `list.append` is amortized O(1) for the same reason (the over-allocation factor is smaller, about 1.125). Python's `dict`/`set` average-case O(1) carries the same worst-case caveat.
 :::
 
-::: exercise #08 kind=predict
+::: exercise #08 kind=predict title="Count the operations"
 How many times does `ops++` run? Count each loop, add sequential ones, multiply nested ones.
 ```js
 let ops = 0;
@@ -170,7 +170,7 @@ Three parts: 6 * 6, then 6, then the halving loop (m = 6, 3, then 1 stops it).
 ```
 :::
 
-::: exercise #09 kind=complete
+::: exercise #09 kind=complete title="Write the closed forms"
 Write the closed forms, with no loops: `pairOps(n)` is how many times `ops++` runs in `for i in 0..n-1, for j in i+1..n-1`, and `halvingOps(n)` is how many times `for (let m = n; m > 1; m = Math.floor(m / 2))` iterates (n >= 1). Test contract: both match the real loops for n = 1..200, and both must be O(1): the tests also check n = 10^6 (`pairOps` = 499999500000, `halvingOps` = 19), a size where a quadratic loop would time out.
 ```js
 function pairOps(n) {
@@ -216,7 +216,7 @@ Halving count is floor(log2 n). `Math.clz32(n)` counts leading zero bits of a 32
 ```
 :::
 
-::: exercise #10 kind=fix
+::: exercise #10 kind=fix title="Speed up twoSum"
 `twoSum(nums, target)` returns indices `[i, j]` with `i < j` and `nums[i] + nums[j] === target`. It works but is O(n^2): `indexOf` is a hidden loop. Make it O(n) with a `Map` from value to index. Test contract: correct answers, and on 2000 elements the input array may be read at most 8000 times in total (4 per element). The test counts every element read through a Proxy, so any quadratic approach (`indexOf`, `findIndex`, `some`, `filter`, a manual inner loop) fails; the O(n^2) version reads about 2,000,000.
 ```js
 function twoSum(nums, target) {
@@ -262,7 +262,7 @@ Check the map before inserting `x`, so an element never pairs with itself. Retur
 ```
 :::
 
-::: exercise #11 kind=complete
+::: exercise #11 kind=complete title="Build a queue"
 Implement a FIFO `Queue` with `push(x)`, `shift()` (returns `undefined` when empty) and `get size()`. Test contract: it must never call `Array.prototype.shift`, `unshift` or `splice` (the test spies on them), and 100,000 pushes then 100,000 shifts must return items in order. Use a `head` index. Bonus: memory of consumed items is not freed in the simple version, which is a space trade-off worth noticing.
 ```js
 class Queue {
@@ -322,7 +322,7 @@ Keep a `head` index instead of removing from the front: read `items[head]` and i
 ```
 :::
 
-::: exercise #12 kind=complete
+::: exercise #12 kind=complete title="Raise to a power"
 Implement `power(x, e, mul)`: `x` raised to the integer `e >= 0` using only the supplied `mul(a, b)` to multiply (and `1` as the identity), by repeated squaring. Test contract: the result is correct, and for `e = 1,000,000` you may call `mul` at most 45 times (about `2 * log2(e)`). A loop that multiplies `e` times fails.
 ```js
 function power(x, e, mul) {
@@ -367,7 +367,7 @@ Loop while `e > 0`: if the low bit is set multiply it into `result`, always squa
 ```
 :::
 
-::: exercise #13 kind=mcq
+::: exercise #13 kind=mcq title="Pick the O(n log n) code"
 Which code is O(n log n)?
 - [ ] `for (const x of a) if (!seen.includes(x)) seen.push(x)`
 - [x] `const s = [...a].sort((p, q) => p - q); for (let i = 1; i < s.length; i++) if (s[i] === s[i-1]) return true;`
@@ -378,7 +378,7 @@ The sort is O(n log n) and the scan after it is O(n), so the sum is O(n log n). 
 ```
 :::
 
-::: exercise #14 kind=mcq
+::: exercise #14 kind=mcq title="Cost of n pushes"
 A dynamic array doubles its capacity when full and copies all elements. What is the cost of `n` calls to `push`, and why?
 - [ ] O(n^2), because a single push can cost O(n) and there are n of them
 - [x] O(n) total, so O(1) amortized per push: copies happen at sizes 1, 2, 4, ..., and those sum to less than 2n
@@ -389,7 +389,7 @@ The expensive pushes are rare and geometrically spaced; their total copy cost is
 ```
 :::
 
-::: exercise #17 kind=complete
+::: exercise #17 kind=complete title="Finish the dynamic array"
 Finish `DynArray.push`: store `x`; when the array is full, call `this.resize(newCap)` first. `resize` copies the elements and counts each copy in `this.copies`. Choose `newCap` so the amortized cost is O(1). Test contract: after 1000 pushes the contents are right, `length` is 1000, and `copies <= 2000` (2n). Growing by a fixed +10 copies about 50,000 and fails.
 ```js
 class DynArray {
@@ -441,7 +441,7 @@ The new capacity must be a multiple of the old one (e.g. `cap * 2`), not `cap + 
 ```
 :::
 
-::: exercise #18 kind=mcq
+::: exercise #18 kind=mcq title="Compare two dedupe approaches"
 Two ways to dedupe an array of n numbers: (A) a `Set` of seen values, (B) a nested loop comparing each item with the earlier ones, with no extra collections besides the output. Which is right?
 - [ ] A is O(n) time and O(1) extra space
 - [x] A is O(n) time and O(n) extra space; B is O(n^2) time and, beyond the output, O(1) extra space
@@ -452,7 +452,7 @@ Comparisons cost time, not space. The Set holds up to n values (O(n) extra) and 
 ```
 :::
 
-::: exercise #19 kind=mcq
+::: exercise #19 kind=mcq title="Build a big string"
 You build a string from 1,000,000 pieces. Which statement is the safe one to rely on?
 - [ ] `s += piece` in a loop is always O(n^2) in JS, so never use it
 - [ ] `s += piece` is always O(1) per step, so `join` is only style
@@ -463,7 +463,7 @@ Engines may implement `+=` with ropes and make it fast, but the language doesn't
 ```
 :::
 
-::: review #15
+::: review #15 title="Review: Big-O in practice"
 - **Complexity is invisible in tests.** A quadratic dedupe passes every unit test on 20 items and times out on 200,000 in production. Put `n` in the review question: "what is the largest input this handles, and which line dominates?"
 - **Linear call inside a loop.** `includes`, `indexOf`, `find`, `splice`, `slice`, spread (`[...acc, x]` in a `reduce` is O(n^2)) and `Object.keys(obj).length` inside a loop over the same data. Hoist into a `Set`/`Map` built once.
 - **`shift()` as a queue.** Fine for ten items, a stall for a million. Use a head index or a ring buffer.
@@ -471,7 +471,7 @@ Engines may implement `+=` with ropes and make it fast, but the language doesn't
 - **Constants matter below the crossover.** For tiny `n`, `includes` on a 10-element array beats a `Set`. Big-O says what wins as `n` grows, not at `n = 10`; measure when it matters.
 :::
 
-::: recall #16
+::: recall #16 title="Recall: Big-O"
 ### What do you do to a count like n^2/2 + 3n + 7 to get its Big-O?
 Drop the constant factors and lower-order terms: O(n^2).
 

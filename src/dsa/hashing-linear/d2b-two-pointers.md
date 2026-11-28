@@ -32,7 +32,7 @@ Pair-sum is the standard converging case: find `i < j` with `a[i] + a[j] === t` 
 Invariant: *if any valid pair exists, both its indices are in `[lo, hi]`.* Each branch discards an index that provably is in no pair, so the invariant survives. `hi - lo` drops by 1 per iteration, so the loop ends in at most n-1 iterations. Same habit as d1b: say the invariant, then check that every branch keeps it and shrinks the range.
 :::
 
-::: stepper #02 kind=array
+::: stepper #02 kind=array title="Watch it run: pair-sum"
 Sorted pair-sum, target 15. `sum` is `a[lo] + a[hi]`. The window is `[lo, hi]`, the only cells that can still be in an answer.
 ```json
 { "code": "let lo = 0, hi = a.length - 1;\nwhile (lo < hi) {\n  const s = a[lo] + a[hi];\n  if (s === t) return [lo, hi];\n  if (s < t) lo++;\n  else hi--;\n}\nreturn null;",
@@ -59,7 +59,7 @@ Sorted pair-sum, target 15. `sum` is `a[lo] + a[hi]`. The window is `[lo, hi]`, 
 ```
 :::
 
-::: playground #03
+::: playground #03 title="Try it: edge cases for pair-sum"
 Try: change `t` to `100` (no pair, `null`), then to `2` (needs `1 + 1`: the answer is two *different* indices, so it is `null` with one `1`, and found once you add a second `1` to the array). Then change `lo < hi` to `lo <= hi` and use `t = 2` with one `1`: it now "finds" the element paired with itself.
 ```js
 function pairSum(a, t) {
@@ -80,7 +80,7 @@ console.log(pairSum(a, 15), pairSum(a, 100), pairSum([-4, -1, 0, 2, 9], 8));
 ```
 :::
 
-::: exercise #04 kind=complete
+::: exercise #04 kind=complete title="Write pairSum"
 Implement `pairSum(a, t)` for a **sorted ascending** array: return `[i, j]` with `i < j` and `a[i] + a[j] === t`, or `null`. Any valid pair is accepted. For 2000 items it may read at most 8000 elements (up to 4 per iteration), and copying the array (`slice`, spread, `Array.from`) is counted as too expensive, so an O(n²) loop fails even on a copy.
 ```js
 function pairSum(a, t) {
@@ -137,7 +137,7 @@ Loop while `lo < hi`: `lo === hi` would pair an element with itself.
 ```
 :::
 
-::: exercise #05 kind=mcq
+::: exercise #05 kind=mcq title="Why one pointer can move"
 In pair-sum on a sorted array, `a[lo] + a[hi] > t`. Why is `hi--` safe?
 - [ ] Because `a[hi]` is the largest element, and the largest element is never part of an answer.
 - [x] Every remaining partner `a[k]` satisfies `a[k] >= a[lo]`, so `a[k] + a[hi] >= a[lo] + a[hi] > t`: `hi` pairs with nothing left.
@@ -167,7 +167,7 @@ function dedupe(a) {            // sorted input; returns the new length
 The same skeleton partitions: `if (pred(a[r])) a[w++] = a[r]` keeps what satisfies `pred` in order. Cells at `[w, n)` afterwards are **stale leftovers**, not erased. The return value `w` is the only thing that says where the result ends. Truncate with `a.length = w` if the caller expects that.
 :::
 
-::: stepper #07 kind=array
+::: stepper #07 kind=array title="Watch it run: in-place dedupe"
 Dedupe `[1,1,2,2,2,3]`. The window is the kept prefix `[0, w-1]`. Cells beyond it are scratch space: watch the stale tail.
 ```json
 { "code": "if (a.length === 0) return 0;\nlet w = 1;\nfor (let r = 1; r < a.length; r++) {\n  if (a[r] !== a[w - 1]) a[w++] = a[r];\n}\nreturn w;",
@@ -194,7 +194,7 @@ Dedupe `[1,1,2,2,2,3]`. The window is the kept prefix `[0, w-1]`. Cells beyond i
 ```
 :::
 
-::: bridge #08
+::: bridge #08 title="Python bridge: dedupe and sort"
 Python's dedupe idioms allocate: `list(dict.fromkeys(a))` or `[x for i, x in enumerate(a) if i == 0 or x != a[i-1]]`. The in-place version is `a[w] = a[r]` in a loop, then `del a[w:]` (JS: `a.length = w`).
 
 The trap in both languages is the "obvious" in-place version: calling `del a[i]` / `a.splice(i, 1)` inside the loop. Each removal shifts the whole tail, so it is O(n²) in the worst case (all-duplicates input) even though no new list is made. The write pointer does one write per kept element and shifts nothing.
@@ -202,7 +202,7 @@ The trap in both languages is the "obvious" in-place version: calling `del a[i]`
 JS differences that bite: `a.sort()` with no comparator sorts as **strings** (`[10, 9, 1]` becomes `[1, 10, 9]`), so sort numbers with `(x, y) => x - y` before relying on sortedness. Python's `sort()` compares numbers as numbers. Swapping is `[a[i], a[j]] = [a[j], a[i]]`, the tuple-swap idiom, but it may allocate a temporary array (engines often optimise that away; measure before caring), so in a hot loop the three-line temp swap is the safe choice.
 :::
 
-::: exercise #09 kind=predict
+::: exercise #09 kind=predict title="Predict the printout"
 What does this print? (`dedupe` is the function from the concept above.)
 ```js
 function dedupe(a) {
@@ -228,7 +228,7 @@ Trace `w`. Two writes happen: `a[1] = 2` and `a[2] = 3`. Nothing clears the tail
 ```
 :::
 
-::: exercise #10 kind=fix
+::: exercise #10 kind=fix title="Fix the dedupe"
 `dedupe(a)` should remove duplicates from a sorted array in place and return the new length. It uses the invariant "`a[0..w]` is unique" (inclusive), but returns `w`. Fix it so every test passes, and keep it O(n): at most `2n` writes for 1000 items.
 ```js
 function dedupe(a) {
@@ -293,7 +293,7 @@ An empty array must still return 0, but `w + 1` gives 1 for it. Handle it before
 ```
 :::
 
-::: exercise #11 kind=complete
+::: exercise #11 kind=complete title="Write moveZeros"
 Implement `moveZeros(a)`: move every `0` to the end **in place**, keeping the order of the non-zero values. Return nothing. Mutate `a` itself. For 2000 items it may make at most 4000 writes, and calling array methods on `a` (`splice`, `sort`, `filter`) is charged as too many, so write the pointer loop yourself.
 ```js
 function moveZeros(a) {
@@ -350,7 +350,7 @@ After the scan, `a[0..w)` is the answer prefix. What must `[w, n)` become?
 ```
 :::
 
-::: exercise #12 kind=mcq
+::: exercise #12 kind=mcq title="Unsorted pair-sum: pick the claim"
 You have an **unsorted** array of a million numbers and need to know whether any two sum to `t`. Which statement is correct?
 - [ ] Converging two pointers on the unsorted array is O(n) time and O(1) space, so it beats everything else.
 - [x] A Set of seen values gives O(n) average time, O(n) space. Sorting first then running converging pointers gives O(n log n) time (the sort dominates) and the scan itself needs no extra space.
@@ -361,7 +361,7 @@ Converging pointers rely on sortedness for the "safe to discard" proof; on unsor
 ```
 :::
 
-::: review #13
+::: review #13 title="Review: two pointers in practice"
 - **Using converging pointers on unsorted data.** It returns a confident wrong `null`. Sort first (with `(x, y) => x - y`, never bare `sort()`) or use a Set. Say which in the code.
 - **`lo <= hi` in pair-sum.** An element pairs with itself: `[1, 9]` with `t = 2` reports `[0, 0]`. `lo < hi` is part of the problem statement (two distinct indices).
 - **Returning a length without documenting the stale tail.** Callers that keep using `a` see leftovers. Either truncate (`a.length = w`) or make the length part of the function's contract.
@@ -369,7 +369,7 @@ Converging pointers rely on sortedness for the "safe to discard" proof; on unsor
 - **`splice` or `shift` inside a scan loop.** Each shifts the tail: O(n) per call, so O(n²) overall. Use the write pointer.
 :::
 
-::: recall #14
+::: recall #14 title="Recall: two pointers"
 ### Pair-sum on a sorted array: what do you do when a[lo] + a[hi] is greater than the target?
 `hi--`. Every remaining partner is at least `a[lo]`, so `a[hi]` plus anything left overshoots; `hi` is in no pair.
 
