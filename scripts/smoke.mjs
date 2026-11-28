@@ -1,7 +1,9 @@
 // Headless end-to-end check of the real pages in Chrome (via playwright-core + the installed
 // Google Chrome, or the binary named by $CHROME). Starts the dev server on a spare port, then for every lesson (or the ones given):
 //   - page loads with no console errors / uncaught exceptions / .widget-error elements
-//   - topbar, prev/next and footer are rendered by boot.js
+//   - lesson frame present (nav.lesson-outline, nav.lesson-pager); bar next/prev, outline click, j/k keys move "Block N of M"
+//     (and j is ignored in an editor); exercise outline marks turn "passed"; resume offer (seeded lessons[id].at) and
+//     #hash suppress it; 390px: no horizontal scroll, outline closed, bar visible (light and dark)
 //   - each playground: Run → status is not "error"
 //   - each fix/complete exercise: load the solution → Run tests → all pass; starter run → not all pass
 //   - each predict exercise: "Run it" produces the expected output
@@ -151,12 +153,15 @@ const seed = { version: 3, lessons: {}, blocks: {}, cards: {} };
 for (const e of f1.exercises) seed.blocks[e.id] = { passed: true, attempts: 1, lastSeen: earlier };
 const retryId = f2.exercises[0].id;
 seed.blocks[retryId] = { passed: false, attempts: 2, lastSeen: stamp };
+seed.lessons[L2.id] = { read: null, opened: earlier, counts: {}, at: retryId };
 for (const k of cardKeys) seed.cards[k] = { due: hourAgo, interval: 1, reps: 1, lastGrade: "good" };
 
 const sc = await portalCtx({ seed });
 await inPortal(sc, "/", async (page) => {
   expect("/ seeded", "nav due chip", await dueChip(page), "2 due");
-  expect("/ seeded", "Continue card link", await page.locator('[data-slot="continue"] [data-part="go"]').getAttribute("href"), L2.path);
+  const href = await page.locator('[data-slot="continue"] [data-part="go"]').getAttribute("href");
+  if (!href.startsWith(L2.path)) fail("/ seeded", `Continue card link ${href}, expected ${L2.path}...`);
+  if (!href.endsWith("#" + retryId)) fail("/ seeded", `Continue link ${href} does not end #${retryId}`);
 });
 await inPortal(sc, course.url, async (page) => {
   const t = await page.locator('[data-slot="course-stats"] [data-part="lessons"]').textContent();
@@ -330,12 +335,59 @@ if (fixtureIds.length) {
   console.log(`fixtures: ${fixtureIds.length} page${fixtureIds.length === 1 ? "" : "s"} at 1100px (light/dark) and 390px`);
 }
 
+
+// --- lesson navigation helpers
+const posText = (page) => page.locator('.lesson-bar [data-part="pos"]').textContent();
+async function expectPos(page, id, what, want) {
+  try { await page.waitForFunction(w => document.querySelector('.lesson-bar [data-part="pos"]')?.textContent === w, want, { timeout: 4000 }); }
+  catch { fail(id, `${what}: position should read "${want}", reads "${await posText(page)}"`); return false; }
+  return true;
+}
+async function checkNavigation(page, id) {
+  const M = await page.locator("article.lesson > section.block").count();
+  if (M < 4) { fail(id, `only ${M} blocks, navigation checks need at least 4`); return; }
+  // bar buttons
+  await page.locator(".bar-next").click();
+  if (!(await expectPos(page, id, "first .bar-next click", "Block 1 of " + M))) return;
+  await page.locator(".bar-next").click();
+  await expectPos(page, id, "second .bar-next click", "Block 2 of " + M);
+  // outline entry 3
+  const entries = page.locator(".lesson-outline li[data-block-id]");
+  await entries.nth(2).locator("a").click();
+  if (await expectPos(page, id, "outline entry 3", "Block 3 of " + M)) {
+    const cur = await page.locator('.lesson-outline li[aria-current="location"]').evaluateAll(els => els.map(e => e.dataset.blockId));
+    const third = await entries.nth(2).getAttribute("data-block-id");
+    if (cur.length !== 1 || cur[0] !== third) fail(id, `outline aria-current is ${JSON.stringify(cur)}, expected [${third}]`);
+  }
+  // keys, body focused
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("j");
+  await expectPos(page, id, "key j", "Block 4 of " + M);
+  await page.keyboard.press("k");
+  await expectPos(page, id, "key k", "Block 3 of " + M);
+  // keys inside an editor are typing, not navigation
+  const ta = page.locator('section.block[data-block="playground"] .editor-ta').first();
+  if (await ta.count()) {
+    await ta.focus();
+    await page.waitForTimeout(800); // let any focus scroll settle
+    const before = await posText(page);
+    await page.keyboard.press("j");
+    await page.waitForTimeout(800);
+    const after = await posText(page);
+    if (after !== before) fail(id, `j inside a playground editor moved the position: "${before}" → "${after}"`);
+    await page.keyboard.press("Backspace"); // take the typed "j" back out so the Run later sees the original code
+  }
+}
+
 // --- lessons
+const blockIds = {};
 const lessons = allLessons().filter(l => !only.length || only.includes(l.id));
 for (const l of lessons) {
   await withPage(l.path, async (page) => {
-    await page.locator("nav.topbar").waitFor({ timeout: 5000 });
-    await page.locator("footer.lesson-footer").waitFor({ timeout: 5000 });
+    await page.locator("nav.lesson-outline").waitFor({ timeout: 5000 });
+    await page.locator("nav.lesson-pager").waitFor({ timeout: 5000 });
+    blockIds[l.id] = await page.locator("article.lesson > section.block").evaluateAll(els => els.map(e => e.id));
+    await checkNavigation(page, l.id);
     const bad = await page.locator(".widget-error").allTextContents();
     for (const b of bad) fail(l.id, "widget error: " + b);
     const summary = [];
@@ -360,13 +412,19 @@ for (const l of lessons) {
         await ex.locator(".sb-status:not(:has-text('running'))").waitFor({ timeout: 8000 });
         const passed = await ex.evaluate(el => el.classList.contains("passed"));
         if (!passed) fail(l.id, `exercise #${id}: solution fails: ${(await ex.locator(".ex-tests li.fail, .sb-line.error").allTextContents()).join(" | ")}`);
+      } else if (kind === "mcq") {
+        const spec = JSON.parse(await ex.locator(':scope > script[type="application/json"]').textContent());
+        for (const i of [].concat(spec.answer)) await ex.locator(`input[value="${i}"]`).check();
+        await ex.locator("button", { hasText: "Check" }).click();
+        if (!(await ex.evaluate(el => el.classList.contains("passed")))) fail(l.id, `mcq #${id}: the right answer was not marked passed`);
       } else if (kind === "predict") {
+        const spec = JSON.parse(await ex.locator(':scope > script[type="application/json"]').textContent());
+        await ex.locator("textarea.predict-input").fill(spec.expected);
+        await ex.locator("button", { hasText: "Check" }).click();
+        if (!(await ex.evaluate(el => el.classList.contains("passed")))) fail(l.id, `predict #${id}: the expected output was not marked passed`);
         await ex.locator("button", { hasText: "Run it" }).click();
         await ex.locator(".sb-status:not(:has-text('running'))").waitFor({ timeout: 8000 });
-        const spec = JSON.parse(await ex.evaluate(el => el.dataset.specForSmoke || "null") || "null");
         const lines = await ex.locator(".sb-line:not(.dim)").allTextContents();
-        const expected = await ex.evaluate(el => el.__expected ?? null);
-        if (spec || expected) { /* reserved */ }
         if (await ex.locator(".sb-line.error").count()) fail(l.id, `predict #${id}: code throws: ${lines.join(" | ")}`);
       }
       summary.push(kind);
@@ -383,11 +441,54 @@ for (const l of lessons) {
       await rc.locator("button", { hasText: "Good" }).click();
       summary.push("recall");
     }
+    const unpassed = await page.locator('.lesson-outline li[data-block-id]').evaluateAll(lis => lis
+      .filter(li => document.getElementById(li.dataset.blockId)?.dataset.block === "exercise" && !li.querySelector(".mark.passed"))
+      .map(li => li.dataset.blockId));
+    if (unpassed.length) fail(l.id, `outline marks not passed after solving: ${unpassed.join(", ")}`);
     if (await checkPlots(page, l.id)) summary.push("plot");
     const diagrams = await page.locator('section.block[data-block="diagram"] svg').count();
     if (diagrams) summary.push(`diagram×${diagrams}`);
     console.log(`${l.id} ok${summary.length ? " — " + summary.join(", ") : ""}`);
   });
+}
+
+// --- resume offer and phone width (fresh contexts, seeded position)
+const emptyStore = (extra = {}) => ({ version: 3, lessons: extra, blocks: {}, cards: {} });
+for (const l of lessons) {
+  const ids = blockIds[l.id];
+  if (!ids || ids.length < 5) { fail(l.id, `resume check needs at least 5 blocks, found ${ids?.length ?? 0}`); continue; }
+  const M = ids.length;
+  const c = await portalCtx({ seed: emptyStore({ [l.id]: { read: null, opened: earlier, counts: {}, at: ids[4] } }) });
+  await inPortal(c, l.path, async (page) => {
+    const resume = page.locator(".resume");
+    if (!(await resume.isVisible())) { fail(l.id, "resume offer not visible with a saved position and no hash"); return; }
+    const text = (await resume.textContent()).replace(/\s+/g, " ");
+    if (!text.includes("Continue at block 5")) fail(l.id, `resume text "${text}" lacks "Continue at block 5"`);
+    await resume.locator("button", { hasText: "Jump" }).click();
+    await expectPos(page, l.id, "resume Jump", "Block 5 of " + M);
+  });
+  await inPortal(c, `${l.path}#${ids[2]}`, async (page) => {
+    if (await page.locator(".resume").isVisible()) fail(l.id, "resume offer shown although the URL has a #hash");
+    await expectPos(page, l.id, "load with #hash", "Block 3 of " + M);
+    const cur = await page.locator('.lesson-outline li[aria-current="location"]').evaluateAll(els => els.map(e => e.dataset.blockId));
+    if (cur.length !== 1 || cur[0] !== ids[2]) fail(l.id, `with #hash outline aria-current is ${JSON.stringify(cur)}, expected [${ids[2]}]`);
+  });
+  await c.close();
+}
+if (lessons.length) console.log(`resume: ${lessons.length} lessons`);
+if (lessons.length) {
+  const first = lessons[0];
+  for (const theme of ["light", "dark"]) {
+    const c = await portalCtx({ theme, viewport: { width: 390, height: 844 } });
+    await inPortal(c, first.path, async (page) => {
+      const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (w > 390) fail(`${first.id} [390px ${theme}]`, `scrollWidth ${w} > 390`);
+      if (await page.locator(".lesson-outline details").evaluate(d => d.open)) fail(`${first.id} [390px ${theme}]`, "outline details is open");
+      if (!(await page.locator(".lesson-bar").isVisible())) fail(`${first.id} [390px ${theme}]`, ".lesson-bar not visible");
+    });
+    await c.close();
+  }
+  console.log("phone: lesson at 390px, light and dark");
 }
 
 await browser.close();
