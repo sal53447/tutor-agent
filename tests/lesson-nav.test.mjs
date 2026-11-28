@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { currentIndex, outlineMark, resumeOffer, isTypingTarget } from "../assets/runtime/lesson-nav.js";
+import { describe, it, expect, vi } from "vitest";
+import { currentIndex, outlineMark, resumeOffer, isTypingTarget, positionSaver } from "../assets/runtime/lesson-nav.js";
 
 const outline = [1, 2, 3, 4].map(n => ({ id: `x1a-0${n}`, n, type: "concept", text: `Block ${n}` }));
 const store = (at, blocks = {}) => ({ lessons: { x1a: { at } }, blocks, cards: {} });
@@ -49,5 +49,29 @@ describe("isTypingTarget", () => {
   it("is false for the body", () => {
     expect(isTypingTarget(fake(null))).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+});
+
+describe("positionSaver", () => {
+  const setup = () => {
+    vi.useFakeTimers(); vi.setSystemTime(0);
+    const saved = [];
+    return { saved, s: positionSaver(id => saved.push(id), { interval: 1000 }) };
+  };
+  it("writes the first request at once and the latest one after the window", () => {
+    const { saved, s } = setup();
+    s.request("a"); s.request("b"); s.request("c");
+    expect(saved).toEqual(["a"]);
+    vi.advanceTimersByTime(1000);
+    expect(saved).toEqual(["a", "c"]);
+    vi.useRealTimers();
+  });
+  it("flush writes the pending id immediately and only once", () => {
+    const { saved, s } = setup();
+    s.request("a"); s.request("b");
+    s.flush(); s.flush();
+    vi.advanceTimersByTime(2000);
+    expect(saved).toEqual(["a", "b"]);
+    vi.useRealTimers();
   });
 });

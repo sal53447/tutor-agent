@@ -35,6 +35,27 @@ export function isTypingTarget(el) {
 
 const SAVE_EVERY_MS = 1000;
 
+/** Throttled writer with a trailing save: the latest requested id is always written, at most once per `interval`. */
+export function positionSaver(save, { interval = SAVE_EVERY_MS, now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+  let last = -Infinity, pending = null, timer = null;
+  const write = () => {
+    if (timer != null) { clearTimer(timer); timer = null; }
+    if (pending == null) return;
+    const id = pending;
+    pending = null; last = now();
+    save(id);
+  };
+  return {
+    request(id) {
+      pending = id;
+      const wait = last + interval - now();
+      if (wait <= 0) write();
+      else if (timer == null) timer = setTimer(write, wait);
+    },
+    flush: write,
+  };
+}
+
 export function mountLessonNav(doc, { lessonId, outline, fixture = false }) {
   const win = doc.defaultView;
   const blocks = [...doc.querySelectorAll("article.lesson > section.block")];
@@ -70,7 +91,7 @@ export function mountLessonNav(doc, { lessonId, outline, fixture = false }) {
   const resumeEl = doc.querySelector(".resume");
   const offer = resumeOffer(load(), lessonId, outline, win.location.hash);
   let offerOpen = false;
-  const answer = () => { offerOpen = false; if (resumeEl) resumeEl.hidden = true; };
+  const answer = () => { offerOpen = false; if (resumeEl) resumeEl.hidden = true; if (current >= 0) saver.request(blocks[current].id); };
   const go = (id) => doc.getElementById(id)?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
   if (offer && resumeEl) {
     offerOpen = true;
@@ -87,7 +108,8 @@ export function mountLessonNav(doc, { lessonId, outline, fixture = false }) {
   }
 
   // --- Current block
-  let current = -2, lastSave = 0;
+  let current = -2;
+  const saver = positionSaver(id => { if (!fixture && !offerOpen) setPosition(lessonId, id); });
   const update = () => {
     const line = barHeight() + 8;
     const i = currentIndex(blocks.map(b => b.getBoundingClientRect().top), line);
@@ -102,10 +124,7 @@ export function mountLessonNav(doc, { lessonId, outline, fixture = false }) {
     if (prevBtn) prevBtn.disabled = i <= 0;
     if (nextBtn) nextBtn.disabled = i >= M - 1;
     if (offerOpen && offer && i + 1 >= offer.n) answer();
-    if (!fixture && !offerOpen && i >= 0) {
-      const t = Date.now();
-      if (t - lastSave >= SAVE_EVERY_MS) { lastSave = t; setPosition(lessonId, blocks[i].id); }
-    }
+    if (!fixture && !offerOpen && i >= 0) saver.request(blocks[i].id);
   };
   let queued = false;
   const schedule = () => {
@@ -130,6 +149,8 @@ export function mountLessonNav(doc, { lessonId, outline, fixture = false }) {
   win.addEventListener("scroll", schedule, { passive: true });
   win.addEventListener("resize", () => { setBarHeight(); schedule(); });
   doc.addEventListener("progress:block", paintMarks);
+  win.addEventListener("pagehide", saver.flush);
+  doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "hidden") saver.flush(); });
 
   setBarHeight();
   for (const b of blocks) b.style.scrollMarginTop = "calc(var(--bar-h, 0px) + 8px)";
