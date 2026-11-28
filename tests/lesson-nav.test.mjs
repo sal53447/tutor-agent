@@ -9,6 +9,12 @@ describe("currentIndex", () => {
     expect(currentIndex([100, 400, 900], 50)).toBe(-1);
     expect(currentIndex([100, 400, 900], 400)).toBe(1);
     expect(currentIndex([100, 400, 900], 5000)).toBe(2);
+    expect(currentIndex([100, 400, 900], 5000, false)).toBe(2);
+  });
+  it("makes the last block current at the page bottom", () => {
+    expect(currentIndex([100, 400, 900], 50, true)).toBe(2);
+    expect(currentIndex([-300, -50, 500], 70, true)).toBe(2);
+    expect(currentIndex([], 70, true)).toBe(-1);
   });
 });
 

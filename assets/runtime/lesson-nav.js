@@ -5,8 +5,9 @@ import { load, setPosition } from "./progress.js";
 
 const TYPING = "input, textarea, select, [contenteditable], .editor, .st, .recall-card";
 
-/** Last index whose top is at or above `line`, or -1 before the first block. */
-export function currentIndex(tops, line) {
+/** Last index whose top is at or above `line`, or -1 before the first block. At the page bottom the last block is current. */
+export function currentIndex(tops, line, atBottom = false) {
+  if (atBottom && tops.length) return tops.length - 1;
   let at = -1;
   for (let i = 0; i < tops.length; i++) if (tops[i] <= line) at = i;
   return at;
@@ -112,7 +113,7 @@ export function mountLessonNav(doc, { lessonId, outline, fixture = false }) {
   const saver = positionSaver(id => { if (!fixture && !offerOpen) setPosition(lessonId, id); });
   const update = () => {
     const line = Math.ceil(barHeight()) + 9; // scroll-margin is ceil(bar)+8; +1 absorbs sub-pixel scroll snapping
-    const i = currentIndex(blocks.map(b => b.getBoundingClientRect().top), line);
+    const i = currentIndex(blocks.map(b => b.getBoundingClientRect().top), line, win.innerHeight + win.scrollY >= doc.documentElement.scrollHeight - 2);
     if (i === current) return;
     current = i;
     if (pos) pos.textContent = i < 0 ? `${M} blocks` : `Block ${i + 1} of ${M}`;
@@ -135,6 +136,7 @@ export function mountLessonNav(doc, { lessonId, outline, fixture = false }) {
 
   // --- Stepping
   const step = (d) => {
+    if (current < 0 && d < 0) return;
     const target = blocks[Math.min(M - 1, Math.max(0, (current < 0 ? (d > 0 ? -1 : 0) : current) + d))];
     target?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
   };
@@ -153,7 +155,13 @@ export function mountLessonNav(doc, { lessonId, outline, fixture = false }) {
   doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "hidden") saver.flush(); });
 
   setBarHeight();
-  for (const b of blocks) b.style.scrollMarginTop = "calc(var(--bar-h, 0px) + 8px)";
+  for (const b of blocks) b.style.scrollMarginTop = "calc(var(--bar-h, 61px) + 8px)";
   paintMarks();
+  // The bar height is only known now; a #block link was placed with the CSS fallback, so land it again.
+  if (win.location.hash.length > 1) {
+    let id = win.location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch {}
+    doc.getElementById(id)?.scrollIntoView({ block: "start" });
+  }
   update();
 }

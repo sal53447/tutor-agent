@@ -377,6 +377,17 @@ async function checkNavigation(page, id) {
     if (after !== before) fail(id, `j inside a playground editor moved the position: "${before}" → "${after}"`);
     await page.keyboard.press("Backspace"); // take the typed "j" back out so the Run later sees the original code
   }
+  // page bottom: the last block is current and there is nothing further
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  if (await expectPos(page, id, "page bottom", `Block ${M} of ${M}`)) {
+    if (!(await page.locator(".bar-next").isDisabled())) fail(id, "at the page bottom .bar-next is still enabled");
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expectPos(page, id, "back at the top", `${M} blocks`);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press("k");
+  await page.waitForTimeout(400);
+  if ((await posText(page)) !== `${M} blocks`) fail(id, `key k at the top moved the position to "${await posText(page)}"`);
 }
 
 // --- lessons
@@ -472,6 +483,8 @@ for (const l of lessons) {
     await expectPos(page, l.id, "load with #hash", "Block 3 of " + M);
     const cur = await page.locator('.lesson-outline li[aria-current="location"]').evaluateAll(els => els.map(e => e.dataset.blockId));
     if (cur.length !== 1 || cur[0] !== ids[2]) fail(l.id, `with #hash outline aria-current is ${JSON.stringify(cur)}, expected [${ids[2]}]`);
+    const gap = await page.evaluate(id => document.getElementById(id).getBoundingClientRect().top - document.querySelector(".lesson-bar").getBoundingClientRect().bottom, ids[2]);
+    if (gap < 0) fail(l.id, `with #hash the target block starts ${-gap}px under the .lesson-bar`);
   });
   await c.close();
 }
