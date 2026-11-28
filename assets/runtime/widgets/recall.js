@@ -31,7 +31,7 @@ export function deck(host, cards, { onDone, lessonLinks = false } = {}) {
   const show = h("button", { class: "btn primary", type: "button", onClick: reveal }, "Show answer");
   const again = h("button", { class: "btn bad-btn", type: "button", hidden: true, onClick: () => grade("again") }, "Again");
   const good = h("button", { class: "btn good-btn", type: "button", hidden: true, onClick: () => grade("good") }, "Good");
-  const el = h("div", { class: "card", tabindex: "0" }, h("div", { class: "card-head" }, counter, link), front, back, h("div", { class: "sb-toolbar" }, show, again, good));
+  const el = h("div", { class: "recall-card", tabindex: "0" }, h("div", { class: "card-head" }, counter, link), front, back, h("div", { class: "sb-toolbar" }, show, again, good));
   el.addEventListener("keydown", (e) => {
     if (e.key === " " || e.key === "Enter") { if (back.hidden) { e.preventDefault(); reveal(); } }
     if (!back.hidden && e.key === "1") grade("again");
@@ -54,7 +54,7 @@ export function deck(host, cards, { onDone, lessonLinks = false } = {}) {
     stats[g] += 1;
     if (i + 1 < cards.length) { i += 1; render(); }
     else {
-      host.replaceChildren(h("div", { class: "card done" },
+      host.replaceChildren(h("div", { class: "recall-card done" },
         h("p", {}, `Deck finished — ${stats.good} good, ${stats.again} again. `, stats.again ? "Cards marked “again” come back in 10 minutes." : "Next review follows the spacing schedule."),
         h("button", { class: "btn", type: "button", onClick: () => { i = 0; deck(host, cards, { onDone, lessonLinks }); } }, "Go again")));
       onDone?.(stats);
@@ -71,7 +71,10 @@ export function mount(block, ctx) {
   const p = load();
   const due = cards.filter(c => isCardDue(p, c.id)).length;
   const host = h("div", { class: "deck" });
-  const meta = h("p", { class: "deck-meta" }, `${cards.length} cards · ${due} due now · Space to flip, 1 = again, 2 = good`);
+  // The card count joins the label row: "Block N · Recall · 8 cards".
+  const label = block.querySelector(":scope > .block-label .block-label-text");
+  if (label) label.textContent += ` · ${cards.length} ${cards.length === 1 ? "card" : "cards"}`;
+  const meta = h("p", { class: "deck-meta" }, `${due} due now · Space to flip, 1 = again, 2 = good`);
   block.append(meta, host);
-  deck(host, cards, { onDone: () => { meta.textContent = `${cards.length} cards · reviewed`; block.classList.add("done"); } });
+  deck(host, cards, { onDone: () => { meta.textContent = "Deck reviewed"; block.classList.add("done"); } });
 }

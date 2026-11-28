@@ -11,7 +11,7 @@
 // kind=complete same as fix (starter has a TODO)
 // kind=mcq      { "options": ["…"], "answer": 1 | [0,2], "explain": "" }         — no <pre> needed
 
-import { h, blockJSON, blockCode, langFromClass, toast } from "../ui.js";
+import { h, blockJSON, blockCode, langFromClass, toast, icon, blockChips } from "../ui.js";
 import { createEditor } from "../editor.js";
 import { createRunner, normalizeOutput } from "../sandbox.js";
 import { normalizeLang } from "../transpile.js";
@@ -27,19 +27,27 @@ export function mount(block, ctx) {
   const mode = inferMode(block, lang, ctx.lesson);
   const starter = pre ? blockCode(block) : "";
 
-  const head = h("div", { class: "ex-head" },
-    h("span", { class: "badge kind" }, kind),
-    h("span", { class: "ex-status" }, load().blocks[block.id]?.passed ? "passed ✓" : ""));
-  block.prepend(head);
-  if (load().blocks[block.id]?.passed) block.classList.add("passed");
+  // Kind and status chips sit on the label row: "Not yet" | "✗ N tries" | "✓ Passed".
+  const status = h("span", { class: "chip ex-status" });
+  blockChips(block).append(h("span", { class: "chip acc ex-kind" }, kind), status);
+  if (mode === "express") blockChips(block).append(h("span", { class: "chip" }, "express (simulated)"));
+  const paintStatus = () => {
+    const b = load().blocks[block.id];
+    const [text, cls] = b?.passed ? ["✓ Passed", "ok"] : b?.attempts > 0 ? [`✗ ${b.attempts} ${b.attempts === 1 ? "try" : "tries"}`, "bad"] : ["Not yet", ""];
+    status.textContent = text;
+    status.className = `chip ex-status${cls ? " " + cls : ""}`;
+    block.classList.toggle("passed", !!b?.passed);
+  };
+  paintStatus();
 
   const body = h("div", { class: "ex-body" });
   if (pre) pre.replaceWith(body); else block.appendChild(body);
+  const fill = (...els) => body.append(...els.filter(Boolean)); // append() would print a null as "null"
 
   const setPassed = (ok) => {
     recordBlock(block.id, ok);
-    if (ok) { block.classList.add("passed"); head.querySelector(".ex-status").textContent = "passed ✓"; toast("Exercise passed"); }
-    else head.querySelector(".ex-status").textContent = "not yet";
+    paintStatus();
+    if (ok) toast("Exercise passed");
   };
 
   const hintsEl = hints(spec.hints);
@@ -58,7 +66,7 @@ export function mount(block, ctx) {
       if (explainEl) explainEl.hidden = false;
       setPassed(ok);
     } }, "Check");
-    body.append(h("div", { class: "mcq" }, inputs), h("div", { class: "sb-toolbar" }, check), hintsEl, explainEl);
+    fill(h("div", { class: "mcq" }, inputs), h("div", { class: "sb-toolbar" }, check), hintsEl, explainEl);
     return;
   }
 
@@ -80,7 +88,7 @@ export function mount(block, ctx) {
       output.showResult(r);
       if (explainEl) explainEl.hidden = false;
     } }, "Run it");
-    body.append(editor.el, answer, h("div", { class: "sb-toolbar" }, check, runBtn), output.el, hintsEl, explainEl);
+    fill(editor.el, answer, h("div", { class: "sb-toolbar" }, check, runBtn), output.el, hintsEl, explainEl);
     return;
   }
 
@@ -90,7 +98,7 @@ export function mount(block, ctx) {
   const preview = h("div", { class: "sb-preview-wrap", hidden: mode !== "dom" });
   const runner = createRunner({ mount: preview });
   const results = h("ul", { class: "ex-tests" });
-  const runBtn = h("button", { class: "btn primary", type: "button", onClick: run }, "Run tests ▶");
+  const runBtn = h("button", { class: "btn primary", type: "button", onClick: run }, icon("play"), "Run tests");
   const resetBtn = h("button", { class: "btn", type: "button", onClick: () => { editor.setValue(starter); output.clear(); results.replaceChildren(); } }, "Reset");
   let attempts = 0;
   const solutionBtn = spec.solution ? h("button", { class: "btn", type: "button", disabled: true, title: "Available after one attempt", onClick: () => {
@@ -101,7 +109,7 @@ export function mount(block, ctx) {
     createEditor({ code: spec.solution, lang, readOnly: true }).el,
     h("button", { class: "btn", type: "button", onClick: () => editor.setValue(spec.solution) }, "Load into editor")) : null;
 
-  body.append(h("div", { class: "sb-toolbar" }, runBtn, resetBtn, solutionBtn, h("span", { class: "sb-hint" }, "Ctrl+Enter"), h("span", { class: "badge" }, mode === "express" ? "express (simulated)" : lang)),
+  fill(h("div", { class: "sb-toolbar" }, runBtn, resetBtn, solutionBtn, h("span", { class: "sb-hint" }, "Ctrl+Enter")),
     editor.el, results, output.el, preview, hintsEl, solution, explainEl);
 
   async function run() {

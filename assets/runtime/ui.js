@@ -95,3 +95,28 @@ export function langFromClass(codeEl) {
   const m = /language-(\w+)/.exec(codeEl?.className || "");
   return m ? m[1] : "javascript";
 }
+
+// Inline stroke icons for widget buttons (decorative: the button's text or aria-label names it).
+const ICONS = {
+  back: "M15 6l-6 6 6 6",
+  next: "M9 6l6 6-6 6",
+  play: "M7 5l12 7-12 7z",
+  pause: "M9 5v14M15 5v14",
+  restart: "M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5",
+};
+export function icon(name) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  for (const [k, v] of Object.entries({ class: "icon", viewBox: "0 0 24 24", width: 18, height: 18, fill: "none", stroke: "currentColor",
+    "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false" })) svg.setAttribute(k, v);
+  const path = document.createElementNS(NS, "path");
+  path.setAttribute("d", ICONS[name]);
+  svg.appendChild(path);
+  return svg;
+}
+
+/** The chip slot on a block's label row (built by build.mjs); created if the block has no label row. */
+export function blockChips(block) {
+  return block.querySelector(":scope > .block-label .block-chips")
+    || block.insertBefore(h("div", { class: "block-label" }, h("span", { class: "block-chips" })), block.firstChild).firstChild;
+}

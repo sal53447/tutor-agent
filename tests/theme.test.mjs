@@ -41,7 +41,9 @@ function contrast(a, b) {
 }
 
 const PAIRS = ["ink/bg", "ink/card", "dim/bg", "dim/card", "dim/sunk", "acc/bg", "acc/card", "acc/acc-soft",
-  "on-acc/acc", "org/org-soft", "ok/ok-soft", "bad/bad-soft", "bad/card", "code-fg/code-bg"];
+  "on-acc/acc", "org/org-soft", "ok/ok-soft", "bad/bad-soft", "bad/card", "code-fg/code-bg",
+  // lesson blocks: bridge panel, review panel, callouts, test marks
+  "ink/acc-soft", "dim/acc-soft", "ink/sunk", "ink/org-soft", "ink/ok-soft", "ink/bad-soft", "ok/card"];
 
 describe("theme tokens", () => {
   for (const [name, theme] of [["light", light], ["dark", dark]]) {
@@ -60,4 +62,19 @@ describe("theme tokens", () => {
     expect(Object.keys(dark).length).toBeGreaterThan(10);
     expect(mqDark).toEqual(dark);
   });
+});
+
+describe("fonts", () => {
+  it("declares --serif on :root", () => {
+    expect(light["--serif"]).toBe('"Source Serif 4", Georgia, "Times New Roman", serif');
+  });
+  const faces = [...css.matchAll(/@font-face\s*{([^}]*)}/g)].map(m => m[1]);
+  for (const [weight, style] of [["400", "normal"], ["600", "normal"], ["400", "italic"]]) {
+    it(`has @font-face for Source Serif 4 ${weight} ${style}`, () => {
+      const face = faces.find(f => /font-family:\s*"Source Serif 4"/.test(f)
+        && new RegExp(`font-weight:\\s*${weight};`).test(f) && new RegExp(`font-style:\\s*${style};`).test(f));
+      expect(face, `Source Serif 4 ${weight} ${style}`).toBeTruthy();
+      expect(face).toMatch(new RegExp(`source-serif-4-latin-${weight}-${style}\\.woff2`));
+    });
+  }
 });

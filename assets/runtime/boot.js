@@ -20,6 +20,9 @@ async function main() {
   const lesson = fixture ? { id } : id ? findLesson(id) : null;
   const article = document.querySelector("article.lesson");
   if (!lesson || !article) { console.error("boot: body[data-lesson] does not match the manifest"); return; }
+  // One column below 900px: the outline starts collapsed above the header.
+  const outlineBox = document.querySelector(".lesson-outline details");
+  if (outlineBox && window.matchMedia?.("(max-width: 899px)").matches) outlineBox.open = false;
   const data = (() => { try { return JSON.parse(document.getElementById("lesson-data")?.textContent || "null"); } catch { return null; } })();
 
   // --- Read tick in the generated header

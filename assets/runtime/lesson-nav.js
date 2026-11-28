@@ -3,7 +3,7 @@
 
 import { load, setPosition } from "./progress.js";
 
-const TYPING = "input, textarea, select, [contenteditable], .editor, .st, .card";
+const TYPING = "input, textarea, select, [contenteditable], .editor, .st, .recall-card";
 
 /** Last index whose top is at or above `line`, or -1 before the first block. */
 export function currentIndex(tops, line) {

@@ -53,5 +53,5 @@ start.addEventListener("click", () => {
   const set = pick.value === "all" ? all : pick.value === "seen" ? seen : due;
   if (!set.length) { host.replaceChildren(h("p", { class: "deck-meta" }, "Nothing to review in this set.")); return; }
   deck(host, set, { lessonLinks: true });
-  host.querySelector(".card")?.focus();
+  host.querySelector(".recall-card")?.focus();
 });

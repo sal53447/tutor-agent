@@ -7,7 +7,7 @@
 // </section>
 // data-lang: js | ts | jsx | tsx      data-mode: worker | dom | express   (defaults inferred)
 
-import { h, blockCode, langFromClass } from "../ui.js";
+import { h, blockCode, langFromClass, icon, blockChips } from "../ui.js";
 import { createEditor } from "../editor.js";
 import { createRunner, normalizeOutput } from "../sandbox.js";
 import { normalizeLang } from "../transpile.js";
@@ -35,10 +35,11 @@ export function mount(block, ctx) {
   const runner = createRunner({ mount: preview });
 
   const editor = createEditor({ code: starter, lang, onRun: run });
-  const runBtn = h("button", { class: "btn primary", type: "button", onClick: run }, "Run ▶");
+  const runBtn = h("button", { class: "btn primary", type: "button", onClick: run }, icon("play"), "Run");
   const resetBtn = h("button", { class: "btn", type: "button", onClick: () => { editor.setValue(starter); output.clear(); } }, "Reset");
-  const badge = h("span", { class: "badge" }, mode === "express" ? "express (simulated)" : mode === "dom" ? `${lang} · browser` : lang);
-  const toolbar = h("div", { class: "sb-toolbar" }, runBtn, resetBtn, h("span", { class: "sb-hint" }, "Ctrl+Enter"), badge);
+  blockChips(block).append(h("span", { class: "chip" }, "Runs in the page"));
+  if (mode === "express") blockChips(block).append(h("span", { class: "chip" }, "express (simulated)"));
+  const toolbar = h("div", { class: "sb-toolbar" }, runBtn, resetBtn, h("span", { class: "sb-hint" }, "Ctrl+Enter"));
 
   let expectedPanel = null;
   if (expected) {

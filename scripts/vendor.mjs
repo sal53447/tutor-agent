@@ -88,12 +88,13 @@ await mkdir(fontsOut, { recursive: true });
 for (const [pkg, file] of [
   ...[400, 500, 600, 700].map(w => ["inter", `inter-latin-${w}-normal.woff2`]),
   ...[400, 600].map(w => ["jetbrains-mono", `jetbrains-mono-latin-${w}-normal.woff2`]),
+  ...["400-normal", "600-normal", "400-italic"].map(v => ["source-serif-4", `source-serif-4-latin-${v}.woff2`]),
 ]) {
   await copyFile(path.join(root, "node_modules", "@fontsource", pkg, "files", file), path.join(fontsOut, file));
 }
 
 // OFL licences travel with the font files.
-for (const pkg of ["inter", "jetbrains-mono"]) {
+for (const pkg of ["inter", "jetbrains-mono", "source-serif-4"]) {
   await copyFile(path.join(root, "node_modules", "@fontsource", pkg, "LICENSE"), path.join(fontsOut, `LICENSE-${pkg}.txt`));
 }
 
@@ -118,7 +119,7 @@ await build({
 await copyFile(path.join(root, "node_modules", "jsxgraph", "LICENSE.MIT"), path.join(out, "LICENSE-jsxgraph.txt"));
 
 const versions = {};
-for (const dep of ["prismjs", "sucrase", "react", "react-dom", "@fontsource/inter", "@fontsource/jetbrains-mono", "katex", "jsxgraph"]) {
+for (const dep of ["prismjs", "sucrase", "react", "react-dom", "@fontsource/inter", "@fontsource/jetbrains-mono", "@fontsource/source-serif-4", "katex", "jsxgraph"]) {
   // read package.json from disk: some packages (jsxgraph) don't export it
   versions[dep] = JSON.parse(await readFile(path.join(root, "node_modules", dep, "package.json"), "utf8")).version;
 }

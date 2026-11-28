@@ -17,7 +17,7 @@
 //
 // Pure render functions are exported for tests; mount() wires controls and keyboard.
 
-import { h, blockJSON, esc } from "../ui.js";
+import { h, blockJSON, esc, icon } from "../ui.js";
 import { recordBlock } from "../progress.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -139,7 +139,10 @@ export function renderArray(state, prev = {}) {
   // A pointer may sit one past the end (an exclusive `hi`, an insertion point): draw a ghost slot there.
   const pastEnd = Object.values(state.pointers || {}).some(i => i === cells.length);
   const n = Math.max(cells.length + (pastEnd ? 1 : 0), 1);
-  const W = 760, cellW = Math.min(56, Math.floor((W - 32) / n)), cellH = 40;
+  // Width follows the cell count (plus a spare slot, so a ghost cell doesn't resize the drawing between steps);
+  // max-width keeps it at natural size, so short arrays stay legible on a phone.
+  const varsChars = Object.entries(state.vars || {}).reduce((t, [k, v]) => t + k.length + String(JSON.stringify(v)).length + 7, 0);
+  const W = Math.min(760, Math.max(360, (cells.length + 1) * 56 + 32, varsChars * 8 + 32)), cellW = Math.min(56, Math.floor((W - 32) / n)), cellH = 40;
   const x0 = Math.round((W - cellW * n) / 2);
   const ptrs = Object.entries(state.pointers || {}).filter(([, i]) => Number.isInteger(i));
   // Pointers on the same index stack upwards so "lo" and "mid" can share a cell.
@@ -149,7 +152,7 @@ export function renderArray(state, prev = {}) {
   const top = 8 + ptrH;
   const vars = Object.entries(state.vars || {});
   const H = top + cellH + 26 + (vars.length ? 30 : 0);
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "st-svg st-array" });
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "st-svg st-array", style: `max-width: ${W}px` });
   const [wlo, whi] = Array.isArray(state.window) ? state.window : [0, cells.length - 1];
   const mark = new Set(state.mark || []);
   const prevPtr = prev.pointers || {};
@@ -209,10 +212,10 @@ export function mount(block) {
     }
   }
 
-  const prevBtn = h("button", { class: "btn", type: "button", onClick: () => go(i - 1) }, "◀ Back");
-  const nextBtn = h("button", { class: "btn primary", type: "button", onClick: () => go(i + 1) }, "Next ▶");
-  const playBtn = h("button", { class: "btn", type: "button", onClick: togglePlay }, "▶ Play");
-  const restart = h("button", { class: "btn small", type: "button", onClick: () => go(0) }, "↺");
+  const prevBtn = h("button", { class: "btn", type: "button", onClick: () => go(i - 1) }, icon("back"), "Back");
+  const nextBtn = h("button", { class: "btn primary", type: "button", onClick: () => go(i + 1) }, "Next step", icon("next"));
+  const playBtn = h("button", { class: "btn", type: "button", onClick: togglePlay }, icon("play"), "Play");
+  const restart = h("button", { class: "btn icon-only", type: "button", "aria-label": "Restart", title: "Restart", onClick: () => go(0) }, icon("restart"));
   const controls = h("div", { class: "st-controls" }, prevBtn, nextBtn, playBtn, restart, counter);
   const el = h("div", { class: "st", tabindex: "0" }, controls, codeEl, stage, note);
   el.addEventListener("keydown", (e) => {
@@ -227,14 +230,14 @@ export function mount(block) {
     const step = steps[i];
     stage.replaceChildren(render(step.state || {}, steps[i - 1]?.state || {}));
     note.innerHTML = `<strong>${esc(step.label || `Step ${i + 1}`)}</strong>${step.note ? " — " + step.note : ""}`;
-    counter.textContent = `${i + 1} / ${steps.length}`;
+    counter.textContent = `step ${i + 1} of ${steps.length}`;
     prevBtn.disabled = i === 0;
     nextBtn.disabled = i === steps.length - 1;
     codeEl?.querySelectorAll(".st-line").forEach(sp => sp.classList.toggle("active", Number(sp.dataset.line) === step.line));
     if (i === steps.length - 1) { recordBlock(block.id, true); block.classList.add("done"); stopPlay(); }
   }
   function togglePlay() { timer ? stopPlay() : startPlay(); }
-  function startPlay() { if (i >= steps.length - 1) i = -1; playBtn.textContent = "⏸ Pause"; timer = setInterval(() => go(i + 1), 1400); go(i + 1); }
-  function stopPlay() { clearInterval(timer); timer = null; playBtn.textContent = "▶ Play"; }
+  function startPlay() { if (i >= steps.length - 1) i = -1; playBtn.replaceChildren(icon("pause"), "Pause"); timer = setInterval(() => go(i + 1), 1400); go(i + 1); }
+  function stopPlay() { clearInterval(timer); timer = null; playBtn.replaceChildren(icon("play"), "Play"); }
   go(0);
 }
