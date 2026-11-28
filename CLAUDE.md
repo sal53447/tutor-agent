@@ -30,11 +30,14 @@ npm run build         # src → content
 npm run validate      # build + page contract + manifest↔source
 npm run snippets -- d1b      # runs playgrounds/exercises in node (lesson id or html path)
 npm run smoke -- d1b  # real Chrome (or $CHROME) clicks every widget
+npm run lesson -- d1b # build + validate + snippets + smoke for one lesson, one line per gate
 npm run fixtures      # build test pages (tests/fixtures/pages → fixtures-out/), smoke visits them
 npm run check         # build + validate + snippets + smoke, everything
 CHROME=~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run check   # no Google Chrome installed: use Playwright's Chromium
 npm test              # vitest
 ```
+
+Starting Claude without MCP servers (`--strict-mcp-config`) saves only about 1.7k of a 38.7k starting context (measured 2026-11-28, card #20), so it isn't worth it.
 
 ## Load-bearing files
 

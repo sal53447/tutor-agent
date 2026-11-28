@@ -28,15 +28,15 @@ Read `assets/manifest.js` and the `INDEX.md` entries of the neighbouring lessons
 Add `{ id, file: "<id>-<slug>.html", title, minutes }` to the section. Ids are `<topicLetter><section#><letter>` (`references` in the `site-contract` skill). Don't create the source file; the author does.
 
 ### 2. `content-author`
-Spawn it with the brief. It researches, writes `src/…/<id>-<slug>.md`, and gets `build`, `validate` and `snippets` clean itself. If it reports a **format limitation** (no way to express a needed visual or exercise), decide:
+Spawn it with the brief. It researches, writes `src/…/<id>-<slug>.md`, and gets `build`, `validate` and `snippets` clean itself. Its report ends with the lesson's finished INDEX.md line. If it reports a **format limitation** (no way to express a needed visual or exercise), decide:
 - the limitation is real and recurring → `site-builder` extends the vocabulary first, then the author resumes (SendMessage, same agent);
 - it can be worked around with what exists → tell the author how.
 
 ### 3. Checks (yours, cheap)
 ```bash
-npm run build && npm run validate && npm run snippets -- <id> && npm run smoke -- <id>
+npm run lesson -- <id>
 ```
-`npm run check -- <id>` scopes only smoke; snippets in it still runs every lesson, so use the line above for one lesson and the full `npm run check` before a merge. Send failures back to the same author agent via SendMessage.
+All four gates (build, validate, snippets, smoke) for that lesson, one line each; a failed gate's output follows the summary. Set `CHROME=<path>` where Google Chrome isn't installed. Run the full `npm run check` before a merge. Send failures back to the same author agent via SendMessage.
 
 ### 4. `content-reviewer`
 Spawn it with the brief's goals and the source path. Route findings:
@@ -46,7 +46,9 @@ Spawn it with the brief's goals and the source path. Route findings:
 Report NITs to the user rather than looping on them.
 
 ### 5. Index + report
-Run the `curriculum-indexer` skill in update mode. Report to the user:
+Paste the author's INDEX.md line under its section in `INDEX.md`, and update that topic's lesson count and `about N min` total in its header. If the review loop changed what the lesson teaches, adjust the line. Run the `curriculum-indexer` skill instead only when the author's line is missing or the lesson opens a new section or topic.
+
+Report to the user:
 - the lesson URL (`http://localhost:8080/content/…`);
 - the block list;
 - check results;

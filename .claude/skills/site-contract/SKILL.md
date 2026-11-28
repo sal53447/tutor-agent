@@ -124,6 +124,7 @@ npm run build [-- <id>]     # src → content; source errors as src/…md:LINE
 npm run validate            # build + page contract + portal pages + manifest↔src
 npm run snippets -- <html>  # build + execute playgrounds/exercises in node (starter fails, solution passes, outputs match)
 npm run smoke -- <id>       # build + real Chrome clicks every widget; always also the portal pages, both themes, seeded progress, 390px (CHROME=<path> to pick the binary)
+npm run lesson -- <id>      # build + validate + snippets + smoke for one lesson, one summary line each
 npm run check               # all of the above
 npm test                    # vitest: build parser, progress, stats, portal, theme, harness, manifest, layout
 ```
