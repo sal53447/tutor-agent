@@ -321,6 +321,24 @@ Self-check before you report. These are the mistakes reviews actually catch:
 
 Terse, practitioner, code-forward. No "in this lesson we will". Name things by the term people search for ("lower bound", "loop invariant", "amortized"). Python bridges only where the comparison carries weight. The learner is an experienced Python engineer: skip what programming is, and go deep on *why the algorithm is correct* and *where it bites*.
 
+## Concept map
+
+`assets/concepts.json` names the concepts each lesson teaches, what they need first, and which exercises and cards check them. When you write or change a lesson, update its entries in the same edit as the blocks:
+
+```json
+{ "id": "dsa.lower-bound", "title": "Lower bound on a half-open range",
+  "summary": "The first index with a[i] >= x on [lo, hi); Python's bisect_left.",
+  "prerequisites": ["dsa.binary-search"],
+  "taught": [{ "lesson": "d1b", "level": "implementation", "blocks": ["d1b-04", "d1b-05"], "checks": ["d1b-10", "d1b-15#1"] }],
+  "misconceptions": [{ "id": "exclusive-hi-minus-one", "belief": "The else branch should be hi = mid - 1.",
+    "fix": "mid may be the answer and hi is exclusive, so hi = mid keeps it.", "probes": ["d1b-15#3"] }] }
+```
+- Ids are `<course>.<slug>` and permanent. A concept from another lesson that isn't written yet gets `{ "lesson": "<id>", "level": …, "planned": true }`; prior knowledge gets `"status": "assumed"` and `taught: []`.
+- `level` (`intuition` | `maths` | `implementation`) is what that lesson's checks ask of the learner, not how deep the prose goes.
+- One concept = a one-line summary plus at least one check of its own (exercise id or card key `<block>#<i>`), in this lesson or a later one.
+- Block numbers and card positions are append-only, because the map points at them.
+- `npm run validate` enforces the map: every lesson mapped, every block, check and probe real, prerequisites taught first, no cycles. An exercise or card no concept claims is a warning.
+
 ## Checking your work
 
 ```bash

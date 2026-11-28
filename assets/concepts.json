@@ -1,0 +1,722 @@
+{
+  "version": 1,
+  "concepts": [
+    {
+      "id": "maths.logarithm",
+      "title": "Logarithms",
+      "summary": "log2(n) is how many times you can halve n before reaching 1.",
+      "status": "assumed",
+      "prerequisites": [],
+      "taught": [],
+      "misconceptions": []
+    },
+    {
+      "id": "maths.geometric-series",
+      "title": "Geometric series",
+      "summary": "1 + 2 + 4 + ... + n < 2n: a doubling sum is dominated by its last term.",
+      "status": "assumed",
+      "prerequisites": [],
+      "taught": [],
+      "misconceptions": []
+    },
+    {
+      "id": "dsa.op-counting",
+      "title": "Counting operations",
+      "summary": "Write how often the basic operation runs as a function of n: sequential loops add, nested loops multiply.",
+      "prerequisites": [],
+      "taught": [
+        {
+          "lesson": "d1a",
+          "level": "maths",
+          "blocks": [
+            "d1a-01",
+            "d1a-02"
+          ],
+          "checks": [
+            "d1a-08",
+            "d1a-09",
+            "d1a-16#1"
+          ]
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "time-not-count",
+          "belief": "Big-O is measured by timing the code.",
+          "fix": "Count operations as a function of n; timings mix in constants, caches and n that is too small.",
+          "probes": []
+        }
+      ]
+    },
+    {
+      "id": "dsa.big-o-classes",
+      "title": "Big-O classes from code shape",
+      "summary": "Drop constants and lower-order terms; recognise O(1), O(log n), O(n), O(n log n), O(n^2), O(2^n) from the shape of the code.",
+      "prerequisites": [
+        "dsa.op-counting",
+        "maths.logarithm"
+      ],
+      "taught": [
+        {
+          "lesson": "d1a",
+          "level": "intuition",
+          "blocks": [
+            "d1a-01",
+            "d1a-03",
+            "d1a-04"
+          ],
+          "checks": [
+            "d1a-12",
+            "d1a-13",
+            "d1a-16#0",
+            "d1a-16#2",
+            "d1a-16#6"
+          ]
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "lower-class-always-faster",
+          "belief": "An O(n) algorithm is always faster than an O(n log n) one.",
+          "fix": "Big-O hides constants; for small n or large constants the 'worse' class can win.",
+          "probes": []
+        },
+        {
+          "id": "big-o-means-worst",
+          "belief": "Big-O means the worst case.",
+          "fix": "Big-O is a bound; you choose which case (worst, average, amortized) it bounds.",
+          "probes": [
+            "d1a-16#7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dsa.js-builtin-costs",
+      "title": "Hidden costs of JS built-ins",
+      "summary": "includes/indexOf/shift/splice/spread are loops underneath; cost a line by what it does inside times how often it runs.",
+      "prerequisites": [
+        "dsa.big-o-classes"
+      ],
+      "taught": [
+        {
+          "lesson": "d1a",
+          "level": "implementation",
+          "blocks": [
+            "d1a-05",
+            "d1a-06",
+            "d1a-15"
+          ],
+          "checks": [
+            "d1a-10",
+            "d1a-11",
+            "d1a-19",
+            "d1a-16#3",
+            "d1a-16#4"
+          ]
+        },
+        {
+          "lesson": "d2e",
+          "level": "implementation",
+          "planned": true
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "shift-is-cheap",
+          "belief": "arr.shift() is a cheap dequeue.",
+          "fix": "shift moves every element: O(n) each. Use a head index or a ring buffer.",
+          "probes": [
+            "d1a-11",
+            "d1a-16#4"
+          ]
+        },
+        {
+          "id": "includes-in-loop",
+          "belief": "includes/indexOf inside a loop is fine, it is one line.",
+          "fix": "It is a linear scan, so the loop becomes O(n^2). Build a Set/Map once.",
+          "probes": [
+            "d1a-10",
+            "d1a-16#3"
+          ]
+        },
+        {
+          "id": "string-concat-quadratic",
+          "belief": "s += piece in a loop is always O(n^2) in JS.",
+          "fix": "The spec promises nothing either way; engines often optimise it. Rely on parts.join('') when it matters.",
+          "probes": [
+            "d1a-19"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dsa.amortized-cost",
+      "title": "Amortized cost",
+      "summary": "The average cost per operation over any sequence of operations, e.g. push on a doubling array is amortized O(1).",
+      "prerequisites": [
+        "dsa.big-o-classes",
+        "maths.geometric-series"
+      ],
+      "taught": [
+        {
+          "lesson": "d1a",
+          "level": "implementation",
+          "blocks": [
+            "d1a-07"
+          ],
+          "checks": [
+            "d1a-14",
+            "d1a-17",
+            "d1a-16#5"
+          ]
+        },
+        {
+          "lesson": "d2a",
+          "level": "maths",
+          "planned": true
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "one-slow-op-means-slow",
+          "belief": "One push can cost O(n), so n pushes cost O(n^2).",
+          "fix": "Doubling makes copies sum to under 2n over n pushes: O(1) per push on average over the sequence.",
+          "probes": [
+            "d1a-14",
+            "d1a-17"
+          ]
+        },
+        {
+          "id": "amortized-is-average-case",
+          "belief": "Amortized means average over random inputs.",
+          "fix": "Amortized is a guarantee over a sequence, for every input; average case is over an input distribution.",
+          "probes": [
+            "d1a-16#7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dsa.space-complexity",
+      "title": "Space complexity",
+      "summary": "Count extra memory the same way as time; trading space for time (a Set) is the common move.",
+      "prerequisites": [
+        "dsa.op-counting"
+      ],
+      "taught": [
+        {
+          "lesson": "d1a",
+          "level": "intuition",
+          "blocks": [
+            "d1a-07"
+          ],
+          "checks": [
+            "d1a-18"
+          ]
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "set-is-free",
+          "belief": "A Set-based dedupe is O(n) time and O(1) space.",
+          "fix": "The Set holds up to n values: O(n) extra space.",
+          "probes": [
+            "d1a-18"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dsa.loop-invariant",
+      "title": "Loop invariant",
+      "summary": "A statement true before and after every iteration; the loop condition and every pointer update follow from it.",
+      "prerequisites": [],
+      "taught": [
+        {
+          "lesson": "d1b",
+          "level": "maths",
+          "blocks": [
+            "d1b-01",
+            "d1b-04",
+            "d1b-07"
+          ],
+          "checks": [
+            "d1b-13",
+            "d1b-15#0",
+            "d1b-15#1"
+          ]
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "condition-by-habit",
+          "belief": "lo <= hi versus lo < hi is a matter of style.",
+          "fix": "It follows from whether hi is inclusive or exclusive in the invariant; the wrong one reads out of range or spins.",
+          "probes": [
+            "d1b-13"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dsa.binary-search",
+      "title": "Binary search (exact match)",
+      "summary": "On a sorted array, compare the middle and discard the half that cannot hold the target: O(log n).",
+      "prerequisites": [
+        "dsa.loop-invariant",
+        "dsa.big-o-classes",
+        "maths.logarithm"
+      ],
+      "taught": [
+        {
+          "lesson": "d1b",
+          "level": "implementation",
+          "blocks": [
+            "d1b-01",
+            "d1b-02",
+            "d1b-03",
+            "d1b-07",
+            "d1b-14"
+          ],
+          "checks": [
+            "d1b-08",
+            "d1b-09",
+            "d1b-17",
+            "d1b-15#4",
+            "d1b-15#5",
+            "d1b-15#7"
+          ]
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "lo-equals-mid",
+          "belief": "lo = mid (or hi = mid in a closed range) is a harmless variant.",
+          "fix": "When lo and hi are adjacent, mid equals lo and nothing moves: the loop never ends. Move past mid.",
+          "probes": [
+            "d1b-09",
+            "d1b-15#4"
+          ]
+        },
+        {
+          "id": "float-midpoint",
+          "belief": "(lo + hi) / 2 gives the middle index.",
+          "fix": "JS division is float; use Math.floor or >> 1 (safe below 2^31).",
+          "probes": [
+            "d1b-08",
+            "d1b-15#5"
+          ]
+        },
+        {
+          "id": "shift-midpoint-safe",
+          "belief": "(lo + hi) >> 1 is a safe, faster floor((lo + hi) / 2) for any midpoint.",
+          "fix": ">> converts to a 32-bit signed int first, so once lo + hi passes 2^31 - 1 the midpoint is garbage. Array indices stay below that; a search on the answer may not: use Math.floor((lo + hi) / 2).",
+          "probes": [
+            "d1b-20",
+            "d1b-21"
+          ]
+        },
+        {
+          "id": "default-sort-numeric",
+          "belief": "arr.sort() sorts numbers, so the input is ready for binary search.",
+          "fix": "Default sort is lexicographic ([10,9,1].sort() is [1,10,9]); pass (a, b) => a - b.",
+          "probes": [
+            "d2b-14#7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dsa.lower-bound",
+      "title": "Lower bound on a half-open range",
+      "summary": "The first index with a[i] >= x on [lo, hi); Python's bisect_left. Exact search, insertion point and range counts are all one call.",
+      "prerequisites": [
+        "dsa.binary-search"
+      ],
+      "taught": [
+        {
+          "lesson": "d1b",
+          "level": "implementation",
+          "blocks": [
+            "d1b-04",
+            "d1b-05",
+            "d1b-06"
+          ],
+          "checks": [
+            "d1b-10",
+            "d1b-13",
+            "d1b-15#1",
+            "d1b-15#2",
+            "d1b-15#3",
+            "d1b-18",
+            "d1b-19"
+          ]
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "exclusive-hi-minus-one",
+          "belief": "The else branch in lower bound should be hi = mid - 1.",
+          "fix": "mid may be the answer and hi is exclusive, so hi = mid keeps it as the boundary.",
+          "probes": [
+            "d1b-15#3"
+          ]
+        },
+        {
+          "id": "first-hit-is-first",
+          "belief": "The first matching index the search probes is the first occurrence.",
+          "fix": "A match only says x is at mid; earlier copies may sit to its left. On a match keep searching left (hi = mid) until the range closes: only the boundary is the first occurrence.",
+          "probes": [
+            "d1b-18",
+            "d1b-19"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dsa.search-on-answer",
+      "title": "Binary search on the answer",
+      "summary": "Binary search works on any monotonic predicate over an ordered range: find the first true, no array needed.",
+      "prerequisites": [
+        "dsa.lower-bound"
+      ],
+      "taught": [
+        {
+          "lesson": "d1b",
+          "level": "implementation",
+          "blocks": [
+            "d1b-11",
+            "d1b-16"
+          ],
+          "checks": [
+            "d1b-12",
+            "d1b-15#6",
+            "d1b-20",
+            "d1b-21"
+          ]
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "needs-an-array",
+          "belief": "Binary search needs a sorted array in memory.",
+          "fix": "It needs a monotonic predicate (false...false, true...true) over an ordered range.",
+          "probes": [
+            "d1b-15#6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dsa.recursion",
+      "title": "Recursion and the call stack",
+      "summary": "Base case plus progress; each call is a stack frame, and deep recursion overflows the JS stack.",
+      "prerequisites": [],
+      "taught": [
+        {
+          "lesson": "d1c",
+          "level": "implementation",
+          "planned": true
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "recursion-is-free",
+          "belief": "Recursion is as safe as a loop.",
+          "fix": "V8 has no tail-call optimisation and overflows at about 12.5k frames (node 24); convert deep recursion to a loop.",
+          "probes": []
+        }
+      ]
+    },
+    {
+      "id": "dsa.oracle-testing",
+      "title": "Testing against an oracle",
+      "summary": "Compare a fast function with a slow, obviously correct one on random inputs, then shrink the failing case.",
+      "prerequisites": [
+        "dsa.binary-search"
+      ],
+      "taught": [
+        {
+          "lesson": "d1d",
+          "level": "implementation",
+          "planned": true
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "examples-prove-correctness",
+          "belief": "Passing the examples means the code is correct.",
+          "fix": "Examples cover the cases you thought of; random inputs against an oracle find the ones you didn't.",
+          "probes": []
+        }
+      ]
+    },
+    {
+      "id": "dsa.hashing",
+      "title": "Hash maps and sets",
+      "summary": "Map/Set give average O(1) lookup by hashing; collisions and load factor decide the real cost.",
+      "prerequisites": [
+        "dsa.amortized-cost"
+      ],
+      "taught": [
+        {
+          "lesson": "d2a",
+          "level": "intuition",
+          "planned": true
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "always-constant",
+          "belief": "A hash lookup is always O(1).",
+          "fix": "Average O(1); computing the hash costs time and collisions degrade it.",
+          "probes": []
+        }
+      ]
+    },
+    {
+      "id": "dsa.map-set-keys-js",
+      "title": "Map and Set keys in JS",
+      "summary": "Keys are compared by identity (SameValueZero); key by a value such as a string, not by an array.",
+      "prerequisites": [
+        "dsa.hashing"
+      ],
+      "taught": [
+        {
+          "lesson": "d2a",
+          "level": "implementation",
+          "planned": true
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "array-keys-like-tuples",
+          "belief": "A Map with array keys works like Python tuple keys.",
+          "fix": "m.get([1,2]) is undefined: a new array is a new identity. Key by a string such as '1,2'.",
+          "probes": []
+        },
+        {
+          "id": "object-keys-are-values",
+          "belief": "A plain object can use arrays as keys.",
+          "fix": "Object keys are coerced to strings: o[[1,2]] is o['1,2'].",
+          "probes": []
+        }
+      ]
+    },
+    {
+      "id": "dsa.two-pointers-converging",
+      "title": "Converging two pointers",
+      "summary": "lo and hi move toward each other on sorted data; each step discards an end that cannot be in an answer: O(n), O(1) space.",
+      "prerequisites": [
+        "dsa.loop-invariant",
+        "dsa.big-o-classes"
+      ],
+      "taught": [
+        {
+          "lesson": "d2b",
+          "level": "implementation",
+          "blocks": [
+            "d2b-01",
+            "d2b-02",
+            "d2b-03",
+            "d2b-13"
+          ],
+          "checks": [
+            "d2b-04",
+            "d2b-05",
+            "d2b-12",
+            "d2b-14#0",
+            "d2b-14#1",
+            "d2b-14#2",
+            "d2b-14#6"
+          ]
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "converge-on-unsorted",
+          "belief": "Converging pointers work on unsorted data.",
+          "fix": "Discarding an end is only safe because the data is sorted; sort first or use a Set.",
+          "probes": [
+            "d2b-12",
+            "d2b-14#6"
+          ]
+        },
+        {
+          "id": "pair-with-self",
+          "belief": "lo <= hi is fine in pair-sum.",
+          "fix": "It lets an element pair with itself; two distinct indices means lo < hi.",
+          "probes": []
+        }
+      ]
+    },
+    {
+      "id": "dsa.read-write-pointer",
+      "title": "Read/write pointer (in place)",
+      "summary": "r reads every element, w marks where the next kept one goes; w <= r, so the kept prefix a[0..w) is built in place.",
+      "prerequisites": [
+        "dsa.loop-invariant"
+      ],
+      "taught": [
+        {
+          "lesson": "d2b",
+          "level": "implementation",
+          "blocks": [
+            "d2b-06",
+            "d2b-07",
+            "d2b-08"
+          ],
+          "checks": [
+            "d2b-09",
+            "d2b-10",
+            "d2b-11",
+            "d2b-14#3",
+            "d2b-14#4",
+            "d2b-14#5"
+          ]
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "return-last-index",
+          "belief": "With the invariant 'a[0..w] is unique' you return w.",
+          "fix": "An inclusive end index is length - 1: return w + 1, or keep a half-open a[0..w) and return w.",
+          "probes": [
+            "d2b-10"
+          ]
+        },
+        {
+          "id": "splice-in-loop",
+          "belief": "splice inside the loop is the simple way to remove in place.",
+          "fix": "Each splice shifts the tail: O(n^2). Write kept elements forward and truncate once.",
+          "probes": [
+            "d2b-11",
+            "d2b-14#5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dsa.sliding-window",
+      "title": "Sliding window",
+      "summary": "A window [l, r) that grows on the right and shrinks on the left while a stated condition holds: O(n) substring and subarray scans.",
+      "prerequisites": [
+        "dsa.two-pointers-converging",
+        "dsa.hashing"
+      ],
+      "taught": [
+        {
+          "lesson": "d2b",
+          "level": "implementation",
+          "planned": true
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "shrink-once",
+          "belief": "The window shrinks by one when the condition breaks.",
+          "fix": "Shrink while it is broken: a single step can leave it broken.",
+          "probes": []
+        }
+      ]
+    },
+    {
+      "id": "dsa.prefix-sums",
+      "title": "Prefix sums and difference arrays",
+      "summary": "O(n) preparation turns every range sum, or range update, into O(1).",
+      "prerequisites": [
+        "dsa.op-counting"
+      ],
+      "taught": [
+        {
+          "lesson": "d2c",
+          "level": "implementation",
+          "planned": true
+        }
+      ],
+      "misconceptions": []
+    },
+    {
+      "id": "dsa.linked-list",
+      "title": "Linked lists",
+      "summary": "Nodes joined by next pointers: O(1) splice at a known node, O(n) access by index; a sentinel removes edge cases.",
+      "prerequisites": [
+        "dsa.recursion"
+      ],
+      "taught": [
+        {
+          "lesson": "d2d",
+          "level": "implementation",
+          "planned": true
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "relink-before-save",
+          "belief": "You can re-link node.next first and fix the rest after.",
+          "fix": "Save next before you overwrite it, or the rest of the list is lost.",
+          "probes": []
+        }
+      ]
+    },
+    {
+      "id": "dsa.stack-queue",
+      "title": "Stacks and queues",
+      "summary": "LIFO and FIFO with O(1) operations; in JS a queue needs a head index or ring buffer, not shift.",
+      "prerequisites": [
+        "dsa.linked-list",
+        "dsa.js-builtin-costs"
+      ],
+      "taught": [
+        {
+          "lesson": "d2e",
+          "level": "implementation",
+          "planned": true
+        }
+      ],
+      "misconceptions": []
+    },
+    {
+      "id": "dsa.monotonic-stack",
+      "title": "Monotonic stack",
+      "summary": "A stack kept sorted by popping what the new element beats; next-greater-element in O(n).",
+      "prerequisites": [
+        "dsa.stack-queue",
+        "dsa.amortized-cost"
+      ],
+      "taught": [
+        {
+          "lesson": "d2e",
+          "level": "implementation",
+          "planned": true
+        }
+      ],
+      "misconceptions": [
+        {
+          "id": "nested-pop-is-quadratic",
+          "belief": "A while-pop inside a for loop is O(n^2).",
+          "fix": "Each element is pushed and popped at most once: O(n) total, amortized O(1) per step.",
+          "probes": []
+        }
+      ]
+    },
+    {
+      "id": "dsa.lru-cache",
+      "title": "LRU cache",
+      "summary": "A hash map to nodes of a doubly linked list gives O(1) get and put; a JS Map's insertion order does the same job.",
+      "prerequisites": [
+        "dsa.hashing",
+        "dsa.linked-list"
+      ],
+      "taught": [
+        {
+          "lesson": "d2f",
+          "level": "implementation",
+          "planned": true
+        }
+      ],
+      "misconceptions": []
+    }
+  ]
+}

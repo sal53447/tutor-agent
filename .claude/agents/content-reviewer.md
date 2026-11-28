@@ -17,6 +17,7 @@ You review lessons; you do not fix them. First read `.claude/skills/content-form
    npm run smoke -- <id>
    ```
    Every error is a blocking finding; warnings are findings.
+   The lesson's concept entries in `assets/concepts.json` match its goals; each written misconception has a probe, or say why not.
 2. **Execute what the tools don't**: code in concept blocks that claims an output in a comment (`// → 2`). Run it with `node -e` and compare. A wrong claimed output is blocking.
 3. **Facts**: complexity bounds, correctness arguments (does the stated invariant actually hold for the code shown?), and edge cases (empty input, duplicates, overflow). Step through every `stepper` state by eye: does each step follow from the code and the previous step? A stepper that contradicts its code is blocking. Use WebSearch only to confirm a specific claim you're unsure of, and cite it.
 4. **Composition** (content-format § "What a lesson needs"): ≥1 visual per mechanism that needs one, ≥3 exercises across kinds, ≥5 recall cards, a Python bridge where it carries weight, every frontmatter `goal` tested by some exercise, and `gaps` empty or justified.

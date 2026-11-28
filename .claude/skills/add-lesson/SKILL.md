@@ -32,6 +32,8 @@ Spawn it with the brief. It researches, writes `src/…/<id>-<slug>.md`, and get
 - the limitation is real and recurring → `site-builder` extends the vocabulary first, then the author resumes (SendMessage, same agent);
 - it can be worked around with what exists → tell the author how.
 
+The author also updates the lesson's concept entries in `assets/concepts.json` (validate fails on an unmapped lesson or an unknown id; an unclaimed exercise or card warns).
+
 ### 3. Checks (yours, cheap)
 ```bash
 npm run lesson -- <id>
