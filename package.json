@@ -14,6 +14,7 @@
     "vendor": "node scripts/vendor.mjs",
     "snippets": "node scripts/build.mjs && node scripts/run-snippets.mjs",
     "smoke": "node scripts/build.mjs && node scripts/smoke.mjs",
+    "lesson": "node scripts/lesson.mjs",
     "check": "node scripts/build.mjs && node scripts/validate.mjs && node scripts/run-snippets.mjs && node scripts/smoke.mjs",
     "fixtures": "node -e \"import('./scripts/build.mjs').then(async m => { const r = await m.buildFixtures(); r.errors.forEach(e => console.log('✗ ' + e)); process.exit(r.errors.length ? 1 : 0) })\"",
     "test": "vitest run"

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
 import { allLessons } from "../assets/manifest.js";
 import { formatReport, resolveLesson, summarize } from "../scripts/lib/lesson-gates.mjs";
 
@@ -63,5 +65,31 @@ describe("formatReport", () => {
     ];
     expect(formatReport(results, new Map([["smoke", "boom"]])))
       .toBe("build    ✓  0.1s\nsmoke    ✗  1 failures  6.3s\n--- smoke output ---\nboom");
+  });
+});
+
+describe("lesson CLI", () => {
+  const root = path.resolve(import.meta.dirname, "..");
+  const run = (...args) => spawnSync(process.execPath, ["scripts/lesson.mjs", ...args], { cwd: root, encoding: "utf8" });
+
+  it("exits 2 on an unknown id without running a gate", () => {
+    const p = run("zz9");
+    expect(p.status).toBe(2);
+    expect(p.stderr).toContain("unknown lesson id: zz9");
+    expect(p.stdout).not.toMatch(/^build/m);
+  });
+
+  it("exits 2 with usage when no id is given", () => {
+    const p = run();
+    expect(p.status).toBe(2);
+    expect(p.stderr).toMatch(/^usage:/);
+  });
+
+  it("exits 2 on two ids", () => {
+    expect(run("d1b", "d2b").status).toBe(2);
+  });
+
+  it("exits 2 on a file path instead of an id", () => {
+    expect(run("content/dsa/foundations/d1b-binary-search.html").status).toBe(2);
   });
 });
