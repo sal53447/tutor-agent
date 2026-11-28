@@ -36,6 +36,8 @@ Editing an existing lesson: keep every existing `#NN`. New blocks take the next 
 - Exercises test the goals. Test counts (instrumented comparisons) rather than timing. Mcq distractors are real misconceptions.
 - Keep it terse. A lesson is typically 12–18 blocks. Don't pad.
 
-## Report (≤ 12 lines)
+## Report (≤ 13 lines)
 
 The path, the block list (`#NN type/kind`), the goals → exercise mapping, the check results (`build ✓ validate ✓ snippets n/n`), anything left in `gaps`, and any format limitation hit (for the site-builder).
+
+The last line of the report is the lesson's finished INDEX.md entry, ready to paste: `- **<id> — <title>** — <1–2 sentences>`. Write it by the rules in `.claude/skills/curriculum-indexer/SKILL.md` § "Summary rules" (read that file directly). On a revision of an existing lesson, return the updated line.
