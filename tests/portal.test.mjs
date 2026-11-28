@@ -61,6 +61,14 @@ describe("lessonFacts", () => {
       exercises: [{ id: "x1a-04", kind: "complete" }, { id: "x1a-05", kind: "mcq" }],
       cards: 2,
       cardKeys: ["x1a-06#0", "x1a-06#1"],
+      outline: [
+        { id: "x1a-01", n: 1, type: "concept", html: "Heading", text: "Heading" },
+        { id: "x1a-02", n: 2, type: "stepper", html: "Step through", text: "Step through" },
+        { id: "x1a-03", n: 3, type: "playground", html: "Try it", text: "Try it" },
+        { id: "x1a-04", n: 4, type: "exercise", html: "Complete the function", text: "Complete the function" },
+        { id: "x1a-05", n: 5, type: "exercise", html: "Pick the answer", text: "Pick the answer" },
+        { id: "x1a-06", n: 6, type: "recall", html: "Recall cards (2)", text: "Recall cards (2)" },
+      ],
     });
   });
 });
