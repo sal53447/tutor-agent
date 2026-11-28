@@ -309,6 +309,15 @@
           ]
         },
         {
+          "id": "shift-midpoint-safe",
+          "belief": "(lo + hi) >> 1 is a safe, faster floor((lo + hi) / 2) for any midpoint.",
+          "fix": ">> converts to a 32-bit signed int first, so once lo + hi passes 2^31 - 1 the midpoint is garbage. Array indices stay below that; a search on the answer may not: use Math.floor((lo + hi) / 2).",
+          "probes": [
+            "d1b-20",
+            "d1b-21"
+          ]
+        },
+        {
           "id": "default-sort-numeric",
           "belief": "arr.sort() sorts numbers, so the input is ready for binary search.",
           "fix": "Default sort is lexicographic ([10,9,1].sort() is [1,10,9]); pass (a, b) => a - b.",
@@ -339,7 +348,9 @@
             "d1b-13",
             "d1b-15#1",
             "d1b-15#2",
-            "d1b-15#3"
+            "d1b-15#3",
+            "d1b-18",
+            "d1b-19"
           ]
         }
       ],
@@ -350,6 +361,15 @@
           "fix": "mid may be the answer and hi is exclusive, so hi = mid keeps it as the boundary.",
           "probes": [
             "d1b-15#3"
+          ]
+        },
+        {
+          "id": "first-hit-is-first",
+          "belief": "The first matching index the search probes is the first occurrence.",
+          "fix": "A match only says x is at mid; earlier copies may sit to its left. On a match keep searching left (hi = mid) until the range closes: only the boundary is the first occurrence.",
+          "probes": [
+            "d1b-18",
+            "d1b-19"
           ]
         }
       ]
@@ -371,7 +391,9 @@
           ],
           "checks": [
             "d1b-12",
-            "d1b-15#6"
+            "d1b-15#6",
+            "d1b-20",
+            "d1b-21"
           ]
         }
       ],
