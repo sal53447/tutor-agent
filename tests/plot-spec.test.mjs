@@ -83,7 +83,7 @@ describe("build plot block", () => {
   it("renders", () => {
     const html = page(plot(REG));
     expect(html).toContain('data-block="plot" id="x1a-03"');
-    expect(html).toContain('<div class="tag">Explore</div>');
+    expect(html).toContain('Block 1 · Explore');
     expect(html).toMatch(/class="caption"[^]*katex/);
     const m = html.match(/<script type="application\/json">([^]*?)<\/script>/);
     expect(JSON.parse(m[1])).toEqual(REG);

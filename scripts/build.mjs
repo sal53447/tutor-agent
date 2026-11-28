@@ -16,7 +16,7 @@ import { Marked } from "marked";
 import YAML from "yaml";
 import katex from "katex";
 import { esc, escAttr, jsonScript } from "./lib/escape.mjs";
-import { writePortal } from "./portal.mjs";
+import { writePortal, renderNav, renderCrumbs } from "./portal.mjs";
 import { plotSpecErrors, compilePlot, plotEvalErrors } from "../assets/runtime/plot-spec.js";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -165,19 +165,22 @@ function splitFences(body) {
 }
 const role = (f) => f.info[1] || (["output", "hint", "explain", "json"].includes(f.info[0]) ? f.info[0] : "code");
 
-function renderBlock(b, lessonId) {
-  try { return renderBlockBody(b, lessonId); }
+function renderBlock(b, lessonId, pos) {
+  try { return renderBlockBody(b, lessonId, pos); }
   catch (e) {
     if (e instanceof MathError) throw new SourceError(b.line, `#${b.num} ${b.type}: math: ${e.message} in "${e.tex.slice(0, 40)}"`);
     throw e;
   }
 }
 
-function renderBlockBody(b, lessonId) {
+function renderBlockBody(b, lessonId, pos = { n: 1, k: 1 }) {
   const id = `${lessonId}-${b.num}`;
   const fail = (msg) => { throw new SourceError(b.line, `#${b.num} ${b.type}: ${msg}`); };
   if (b.attrs.title === "") fail("title= is empty");
-  const tag = `<div class="tag">${esc(b.attrs.tag || DEFAULT_TAGS[b.type] || "")}</div>\n`;
+  // Label row (replaces the old .tag): "Block N · label" and a chips slot; then the block's own heading.
+  const heading = b.type === "exercise" ? `<h3 class="block-title">Practice ${pos.k}: ${blockName(b)}</h3>\n`
+    : b.attrs.title ? `<h3 class="block-title">${blockName(b)}</h3>\n` : "";
+  const tag = `<div class="block-label"><span class="block-label-text">Block ${pos.n} · ${esc(b.attrs.tag || DEFAULT_TAGS[b.type] || "")}</span><span class="block-chips"></span></div>\n` + heading;
   const attrs = { "data-block": b.type, id };
   let inner = "";
 
@@ -282,15 +285,47 @@ function renderBlockBody(b, lessonId) {
   return `<section class="block" ${attrStr}>\n${inner}</section>`;
 }
 
-export function renderLesson(text, lesson) {
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+function renderGoals(goals) {
+  if (!goals.length) return "";
+  try { return `<p>After this lesson you can:</p>\n<ul class="lesson-goals">\n${goals.map(g => `<li>${inline(String(g))}</li>`).join("\n")}\n</ul>\n`; }
+  catch (e) {
+    if (e instanceof MathError) throw new SourceError(1, `goals: math: ${e.message} in "${e.tex.slice(0, 40)}"`);
+    throw e;
+  }
+}
+
+/** ctx (null for fixtures and unit tests, which get no site nav, breadcrumb links or pager):
+ *  { site: {title}, course: {title,url}, module: {title,url}, index (1-based in module), count, prev, next, cardKeys: {lessonId: [...]} } */
+export function renderLesson(text, lesson, ctx = null) {
   const { meta, blocks } = parseSource(text);
   if (meta.id !== lesson.id) throw new SourceError(1, `frontmatter id "${meta.id}" ≠ manifest id "${lesson.id}"`);
   const seen = new Set();
   for (const b of blocks) { if (seen.has(b.num)) throw new SourceError(b.line, `duplicate block #${b.num}`); seen.add(b.num); }
   const title = meta.title || lesson.title;
   mathUsed = false;
-  const body = blocks.map(b => renderBlock(b, lesson.id)).join("\n\n");
+  let k = 0;
+  const body = blocks.map((b, i) => renderBlock(b, lesson.id, { n: i + 1, k: b.type === "exercise" ? ++k : 0 })).join("\n\n");
+  const goals = renderGoals(Array.isArray(meta.goals) ? meta.goals : []);
   const katexLink = mathUsed ? `<link rel="stylesheet" href="${KATEX_CSS}">\n` : "";
+  const outline = lessonOutline(blocks, lesson.id);
+  const M = outline.length;
+
+  const metaParts = [];
+  if (ctx) metaParts.push(`Lesson ${ctx.index} of ${ctx.count}`);
+  if (lesson.minutes) metaParts.push(`about ${lesson.minutes} min`);
+  if (k) metaParts.push(`<span data-part="exercises">${plural(k, "exercise")}</span>`);
+  const trail = ctx
+    ? [{ label: "Courses", href: "/" }, { label: ctx.course.title, href: ctx.course.url }, { label: ctx.module.title, href: ctx.module.url }, { label: title }]
+    : [{ label: title }];
+  const card = (cls, dir, href, name) => `<a class="${cls}" href="${escAttr(href)}"><span class="dir">${esc(dir)}</span><span class="title">${esc(name)}</span></a>`;
+  const pager = ctx ? `<nav class="lesson-pager" aria-label="Lessons">\n`
+    + (ctx.prev ? card("pager-prev", "Previous lesson", ctx.prev.path, ctx.prev.title) : card("pager-prev", `Back to ${ctx.module.title}`, ctx.module.url, ctx.module.title)) + "\n"
+    + (ctx.next ? card("pager-next", "Next lesson", ctx.next.path, ctx.next.title) : card("pager-next", `Back to ${ctx.module.title}`, ctx.module.url, ctx.module.title))
+    + `\n</nav>\n` : "";
+  const lessonData = { lessons: ctx ? Object.fromEntries(Object.entries(ctx.cardKeys).map(([id, cardKeys]) => [id, { cardKeys }])) : { [lesson.id]: { cardKeys: lessonFacts(text, lesson.id).cardKeys } },
+    outline: outline.map(({ id, n, type, text }) => ({ id, n, type, text })) };
   return `<!DOCTYPE html>
 <!-- GENERATED from ${lesson.src} by scripts/build.mjs — edit the source, not this file. -->
 <html lang="en">
@@ -303,11 +338,34 @@ export function renderLesson(text, lesson) {
 <link rel="stylesheet" href="/assets/styles.css">
 ${katexLink}</head>
 <body data-lesson="${escAttr(lesson.id)}" data-level="interactive"${lesson.fixture ? " data-fixture" : ""}>
+${ctx ? renderNav(ctx.site, "courses") + "\n" : ""}<div class="lesson-bar">
+${renderCrumbs(trail)}
+<button type="button" class="bar-prev" aria-label="Previous block">‹</button>
+<span data-part="pos" aria-live="polite">${plural(M, "block")}</span>
+<button type="button" class="bar-next" aria-label="Next block">›</button>
+<div class="p-bar" role="progressbar" aria-label="Reading position"></div>
+</div>
+<div class="lesson-layout">
+<nav class="lesson-outline" aria-label="In this lesson">
+<details open>
+<summary>In this lesson (${M})</summary>
+<ol>
+${outline.map(o => `<li data-block-id="${escAttr(o.id)}"><a href="#${escAttr(o.id)}">${o.n} ${o.html}</a><span class="mark"></span></li>`).join("\n")}
+</ol>
+</details>
+</nav>
 <article class="lesson">
-<header><h1>${esc(title)}</h1></header>
+<header>
+<div class="lesson-meta">${metaParts.join(" · ")}</div>
+<h1>${esc(title)}</h1>
+${goals}<label class="read-tick"><input type="checkbox"> Mark as read</label>
+<div class="resume" hidden></div>
+</header>
 
 ${body}
 </article>
+</div>
+${pager}<script type="application/json" id="lesson-data">${jsonScript(lessonData, 1)}</script>
 <script type="module" src="/assets/runtime/boot.js"></script>
 </body>
 </html>
@@ -358,7 +416,7 @@ export function lessonFacts(text, lessonId) {
 }
 
 export async function build(only = []) {
-  const { CURRICULUM, allLessons, courses } = await import(manifestURL + "?t=" + Date.now());
+  const { CURRICULUM, allLessons, courses, neighbours } = await import(manifestURL + "?t=" + Date.now());
   const lessons = allLessons();
   const errors = [];
   // Sources on disk that the manifest doesn't know about are invisible — say so.
@@ -387,9 +445,16 @@ export async function build(only = []) {
   if (!only.length) await rm(path.join(root, "content"), { recursive: true, force: true });
   let n = 0;
   // A lesson whose source didn't parse has already been reported above.
+  const cardKeys = Object.fromEntries(Object.entries(facts).map(([id, f]) => [id, f.cardKeys]));
+  const allCourses = courses();
   for (const l of lessons.filter(l => (!only.length || only.includes(l.id)) && facts[l.id])) {
     try {
-      const html = renderLesson(texts[l.id], l);
+      const course = allCourses.find(c => c.lessons.some(x => x.id === l.id));
+      const module = course.modules.find(m => m.lessons.some(x => x.id === l.id));
+      const { prev, next } = neighbours(l.id);
+      const ctx = { site: { title: CURRICULUM.title }, course, module, index: module.lessons.findIndex(x => x.id === l.id) + 1,
+        count: module.lessons.length, prev, next, cardKeys };
+      const html = renderLesson(texts[l.id], l, ctx);
       const out = path.join(root, l.path.slice(1));
       await mkdir(path.dirname(out), { recursive: true });
       await writeFile(out, html);

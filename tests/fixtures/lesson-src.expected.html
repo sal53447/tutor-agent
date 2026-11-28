@@ -10,8 +10,38 @@
 <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body data-lesson="x1a" data-level="interactive">
+<div class="lesson-bar">
+<nav class="crumbs" aria-label="Breadcrumb"><span>Fixture</span></nav>
+<button type="button" class="bar-prev" aria-label="Previous block">‹</button>
+<span data-part="pos" aria-live="polite">6 blocks</span>
+<button type="button" class="bar-next" aria-label="Next block">›</button>
+<div class="p-bar" role="progressbar" aria-label="Reading position"></div>
+</div>
+<div class="lesson-layout">
+<nav class="lesson-outline" aria-label="In this lesson">
+<details open>
+<summary>In this lesson (6)</summary>
+<ol>
+<li data-block-id="x1a-01"><a href="#x1a-01">1 Heading</a><span class="mark"></span></li>
+<li data-block-id="x1a-02"><a href="#x1a-02">2 Step through</a><span class="mark"></span></li>
+<li data-block-id="x1a-03"><a href="#x1a-03">3 Try it</a><span class="mark"></span></li>
+<li data-block-id="x1a-04"><a href="#x1a-04">4 Complete the function</a><span class="mark"></span></li>
+<li data-block-id="x1a-05"><a href="#x1a-05">5 Pick the answer</a><span class="mark"></span></li>
+<li data-block-id="x1a-06"><a href="#x1a-06">6 Recall cards (2)</a><span class="mark"></span></li>
+</ol>
+</details>
+</nav>
 <article class="lesson">
-<header><h1>Fixture</h1></header>
+<header>
+<div class="lesson-meta"><span data-part="exercises">2 exercises</span></div>
+<h1>Fixture</h1>
+<p>After this lesson you can:</p>
+<ul class="lesson-goals">
+<li>a</li>
+</ul>
+<label class="read-tick"><input type="checkbox"> Mark as read</label>
+<div class="resume" hidden></div>
+</header>
 
 <section class="block" data-block="concept" id="x1a-01">
 <h2>Heading</h2>
@@ -26,7 +56,7 @@
 </section>
 
 <section class="block" data-block="stepper" id="x1a-02" data-kind="array">
-<div class="tag">Step through</div>
+<div class="block-label"><span class="block-label-text">Block 2 · Step through</span><span class="block-chips"></span></div>
 <script type="application/json">{
  "steps": [
   {
@@ -50,14 +80,15 @@
 </section>
 
 <section class="block" data-block="playground" id="x1a-03" data-lang="js">
-<div class="tag">Try it</div>
+<div class="block-label"><span class="block-label-text">Block 3 · Try it</span><span class="block-chips"></span></div>
 <p>Try it.</p>
 <pre><code class="language-javascript">console.log(1 &lt; 2);</code></pre>
 <output>true</output>
 </section>
 
 <section class="block" data-block="exercise" id="x1a-04" data-kind="complete" data-lang="js">
-<div class="tag">Exercise</div>
+<div class="block-label"><span class="block-label-text">Block 4 · Exercise</span><span class="block-chips"></span></div>
+<h3 class="block-title">Practice 1: Complete the function</h3>
 <p>Do it.</p>
 <pre><code class="language-javascript">function f() {}</code></pre>
 <script type="application/json">{
@@ -70,7 +101,8 @@
 </section>
 
 <section class="block" data-block="exercise" id="x1a-05" data-kind="mcq">
-<div class="tag">Exercise</div>
+<div class="block-label"><span class="block-label-text">Block 5 · Exercise</span><span class="block-chips"></span></div>
+<h3 class="block-title">Practice 2: Pick the answer</h3>
 <p>Pick.</p>
 <script type="application/json">{
  "options": [
@@ -82,7 +114,7 @@
 </section>
 
 <section class="block" data-block="recall" id="x1a-06">
-<div class="tag">Recall</div>
+<div class="block-label"><span class="block-label-text">Block 6 · Recall</span><span class="block-chips"></span></div>
 <dl>
 <dt>Q one?</dt>
 <dd><p>A one.</p></dd>
@@ -91,6 +123,55 @@
 </dl>
 </section>
 </article>
+</div>
+<script type="application/json" id="lesson-data">{
+ "lessons": {
+  "x1a": {
+   "cardKeys": [
+    "x1a-06#0",
+    "x1a-06#1"
+   ]
+  }
+ },
+ "outline": [
+  {
+   "id": "x1a-01",
+   "n": 1,
+   "type": "concept",
+   "text": "Heading"
+  },
+  {
+   "id": "x1a-02",
+   "n": 2,
+   "type": "stepper",
+   "text": "Step through"
+  },
+  {
+   "id": "x1a-03",
+   "n": 3,
+   "type": "playground",
+   "text": "Try it"
+  },
+  {
+   "id": "x1a-04",
+   "n": 4,
+   "type": "exercise",
+   "text": "Complete the function"
+  },
+  {
+   "id": "x1a-05",
+   "n": 5,
+   "type": "exercise",
+   "text": "Pick the answer"
+  },
+  {
+   "id": "x1a-06",
+   "n": 6,
+   "type": "recall",
+   "text": "Recall cards (2)"
+  }
+ ]
+}</script>
 <script type="module" src="/assets/runtime/boot.js"></script>
 </body>
 </html>

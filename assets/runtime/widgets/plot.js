@@ -74,7 +74,7 @@ export async function mount(block) {
   if (sliders.length) parts.push(h("div", { class: "plot-params" }, sliders));
   if (outs.length) parts.push(h("div", { class: "plot-readouts" },
     readouts.map((r, i) => h("span", { class: "plot-readout" }, h("span", { class: "plot-name" }, r.label), outs[i]))));
-  const anchor = caption ?? block.querySelector(":scope > .tag");
+  const anchor = caption ?? block.querySelector(":scope > .block-label");
   if (anchor) anchor.after(...parts);
   else block.prepend(...parts);
 

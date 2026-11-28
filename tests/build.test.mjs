@@ -74,3 +74,97 @@ describe("outline", () => {
     expect(f.outline.length).toBe(f.blocks);
   });
 });
+
+describe("lesson chrome", () => {
+  const l1 = { id: "x1a", title: "T", src: "src/x.md", topic: { title: "Topic" }, minutes: 25, path: "/content/t/m/x1a.html" };
+  const l2 = { id: "x1b", title: "Second one", path: "/content/t/m/x1b.html" };
+  const ctx = {
+    site: { title: "Teaching Center" },
+    course: { title: "Course C", url: "/content/t/" },
+    module: { title: "Module M", url: "/content/t/m/" },
+    index: 1, count: 2, prev: null, next: l2,
+    cardKeys: { x1a: [], x1b: ["x1b-01#0"] },
+  };
+  const page = (src = SRC, c = ctx) => renderLesson(src, l1, c);
+  const M = parseSource(SRC).blocks.length;
+  const withGoals = (goals) => `---\nid: x1a\ngoals:\n${goals.map(g => `  - "${g}"`).join("\n")}\n---\n::: concept #01\nx\n:::\n`;
+
+  it("nav and crumbs", () => {
+    const html = page();
+    expect(html).toContain('<nav class="site-nav"');
+    expect(html).toMatch(/<a href="\/" aria-current="page">Courses<\/a>/);
+    const crumbs = /<nav class="crumbs"[^>]*>([\s\S]*?)<\/nav>/.exec(html)[1];
+    expect(crumbs).toContain('<a href="/content/t/">Course C</a>');
+    expect(crumbs).toContain('<a href="/content/t/m/">Module M</a>');
+    expect(crumbs).toMatch(/<span>Fixture<\/span>$/);
+  });
+  it("bar", () => {
+    const html = page();
+    expect(html).toMatch(new RegExp(`data-part="pos"[^>]*>${M} blocks<`));
+    expect(html).toContain('aria-label="Previous block"');
+    expect(html).toContain('aria-label="Next block"');
+    expect(html).toContain('role="progressbar"');
+    expect(html).toContain('aria-label="Reading position"');
+  });
+  it("outline lists every block in order", () => {
+    const html = page();
+    const outline = [...html.matchAll(/<a href="#(x1a-\d+)"/g)].map(m => m[1]);
+    const blocks = [...html.matchAll(/<section class="block"[^>]* id="(x1a-\d+)"/g)].map(m => m[1]);
+    expect(outline.length).toBe(M);
+    expect(outline).toEqual(blocks);
+    expect(html).toContain(`<summary>In this lesson (${M})</summary>`);
+  });
+  it("header", () => {
+    const html = page();
+    expect(html).toContain("Lesson 1 of 2 · about 25 min · <span data-part=\"exercises\">2 exercises</span>");
+    expect(html).toContain("After this lesson you can:");
+    expect(/<ul class="lesson-goals">([\s\S]*?)<\/ul>/.exec(html)[1].match(/<li>/g)).toHaveLength(1);
+    expect(html).toContain('<div class="resume" hidden>');
+    expect(html).toContain("Mark as read");
+  });
+  it("no goals, no goals list", () => {
+    const html = page("---\nid: x1a\n---\n::: concept #01\nx\n:::\n");
+    expect(html).not.toContain("After this lesson you can:");
+    expect(html).not.toContain("lesson-goals");
+  });
+  it("goals render math", () => {
+    const html = page(withGoals(["know $x$"]));
+    expect(/<header>[\s\S]*<\/header>/.exec(html)[0]).toContain("katex");
+    expect(html).toContain('<link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">');
+  });
+  it("label row replaces .tag", () => {
+    const html = page();
+    expect(html).not.toMatch(/<section class="block"[^>]*>\n<div class="tag">/);
+    expect(html).toContain("Block 2 · Step through");
+    expect(html).toContain('<h3 class="block-title">Practice 1: ');
+    expect(html).toContain('<div class="callout warn">\n<div class="tag">Careful</div>');
+  });
+  it("title= shows as block-title on a non-concept block", () => {
+    const html = page('---\nid: x1a\n---\n::: playground #01 title="Poke it"\n```js\n1\n```\n:::\n');
+    expect(html).toContain('<h3 class="block-title">Poke it</h3>');
+  });
+  it("pager", () => {
+    const html = page();
+    expect(html).toContain('<nav class="lesson-pager" aria-label="Lessons">');
+    expect(html).toMatch(/class="pager-prev" href="\/content\/t\/m\/"[\s\S]*?Back to Module M/);
+    expect(html).toMatch(/class="pager-next" href="\/content\/t\/m\/x1b.html"[\s\S]*?Next lesson[\s\S]*?Second one/);
+    const both = page(SRC, { ...ctx, prev: { id: "x0", title: "Before", path: "/p.html" }, next: null });
+    expect(both).toMatch(/Previous lesson[\s\S]*?Before/);
+    expect(both).toMatch(/class="pager-next" href="\/content\/t\/m\/"[\s\S]*?Back to Module M/);
+  });
+  it("fixture mode", () => {
+    const html = renderLesson(SRC, l1);
+    expect(html).not.toContain("site-nav");
+    expect(html).not.toContain("lesson-pager");
+    expect(html).not.toContain('href="/content/t/"');
+    expect(html).toContain("lesson-outline");
+    expect(html).toContain('class="lesson-bar"');
+  });
+  it("lesson-data", () => {
+    const html = page();
+    const data = JSON.parse(/<script type="application\/json" id="lesson-data">([\s\S]*?)<\/script>/.exec(html)[1]);
+    expect(data.outline.length).toBe(M);
+    expect(Object.keys(data.outline[0]).sort()).toEqual(["id", "n", "text", "type"]);
+    expect(data.lessons.x1b.cardKeys).toEqual(["x1b-01#0"]);
+  });
+});
