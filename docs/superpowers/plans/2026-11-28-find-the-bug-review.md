@@ -9,7 +9,7 @@ Scope: d1b `#18`–`#21`, and `.claude/skills/content-format/SKILL.md` § "Find-
 **BLOCKING, d1b-18 (fixed).** Test 3 counted raw reads with `reads <= 12`, so it rejected correct O(log n) code.
 - The natural closed-range fix (`ans = mid; hi = mid - 1` on a match) reads `a[mid]` twice per iteration, about 17 reads in total, and it failed. The AI original in the same exercise reads it twice per iteration too.
 - The implementer's probe found this first, in row 3 of Task 1 Step 4.
-- Fix applied: the cap is now `reads <= 22` (2 reads × 11 iterations). The prompt says "at most 22 times on 1024 items (about two reads per iteration)". A linear scan still reads about 800.
+- Fix applied: the cap is now `reads <= 22` (2 reads × 11 iterations). The prompt says "at most 22 times on 1024 items (about two reads per iteration)". Final review: a walk-left-from-match fix read only 19 elements on that input, so test 3 now uses runs of 256 (`i >> 8`, x = 3 → 768): walk-left reads 133 and fails, while correct O(log n) fixes read 11–18.
 
 **NON-BLOCKING, d1b-18 (deferred).** Hint 3 steers to the lower-bound fix only. Optionally add a hint for "keep searching left after a match".
 

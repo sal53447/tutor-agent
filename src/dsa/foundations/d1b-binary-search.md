@@ -362,9 +362,9 @@ test("2. fix: matches the spec", () => {
 });
 test("3. fix: still O(log n)", () => {
   let reads = 0;
-  const base = Array.from({ length: 1024 }, (_, i) => i >> 2);
+  const base = Array.from({ length: 1024 }, (_, i) => i >> 8);
   const a = new Proxy(base, { get(t, k) { if (typeof k === "string" && /^\d+$/.test(k)) reads++; return t[k]; } });
-  assert(firstIndexOf(a, 200) === 800, "wrong on a large input");
+  assert(firstIndexOf(a, 3) === 768, "wrong on a large input");
   assert(reads <= 22, "read " + reads + " elements, expected <= 22");
 });
 ```
@@ -409,7 +409,7 @@ The AI's `firstIndexOf` in #18 passed its own checks. Which assumption in it is 
 - [ ] A closed range `[lo, hi]` needs `while (lo < hi)`
 - [ ] It returns -1 too early when `x` is absent
 ```explain
-Array lengths stay below 2^31, so the shift is safe here, and `<=` is right for a closed range. The flaw is the comment's claim: "first" requires the search to keep going left after a match, and exact-match search never does. See review #14: on duplicates, build on lower and upper bound, not on `===`.
+Real arrays stay far below 2^30 elements, so `lo + hi` stays under 2^31 and the shift is safe here, and `<=` is right for a closed range. The flaw is the comment's claim: "first" requires the search to keep going left after a match, and exact-match search never does. See review #14: on duplicates, build on lower and upper bound, not on `===`.
 ```
 :::
 
