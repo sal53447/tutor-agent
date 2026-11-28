@@ -38,7 +38,7 @@ function fixtureCourses() {
 const site = { title: "Tutor" };
 const courses = fixtureCourses();
 const facts = {
-  a1a: { goals: ["Goal <code>one</code>", "Goal two"], blocks: 19, exercises: Array.from({ length: 10 }, (_, i) => ({ id: `a1a-${String(i + 1).padStart(2, "0")}`, kind: "fix" })), cards: 8 },
+  a1a: { goals: ["Goal <code>one</code>", "Goal two"], blocks: 19, exercises: Array.from({ length: 10 }, (_, i) => ({ id: `a1a-${String(i + 1).padStart(2, "0")}`, kind: "fix" })), cards: 8, outline: [{ id: "a1a-01", n: 1, type: "concept", html: "Heading", text: "Heading" }] },
   a1b: { goals: ["Goal three"], blocks: 5, exercises: [], cards: 0 },
   a2a: { goals: [], blocks: 3, exercises: [{ id: "a2a-02", kind: "mcq" }], cards: 2 },
   b1a: { goals: ["B goal"], blocks: 2, exercises: [], cards: 1 },
@@ -74,6 +74,11 @@ describe("lessonFacts", () => {
 });
 
 describe("portalData", () => {
+  it("has outline", () => {
+    expect(data.lessons.a1a.outline[0]).toEqual({ id: "a1a-01", n: 1, text: "Heading" });
+    expect(data.lessons.a1b.outline).toEqual([]);
+  });
+
   it("lists lessons in manifest order with their course, module and exercise facts", () => {
     expect(data.order).toEqual(["a1a", "a1b", "a2a", "b1a"]);
     expect(data.lessons.a2a).toMatchObject({ id: "a2a", path: "/content/a/m2/a2a-z.html", title: "Lesson A2A", course: "a", module: "m2", exercises: [{ id: "a2a-02", kind: "mcq" }], cards: 2 });

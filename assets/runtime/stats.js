@@ -53,7 +53,9 @@ export function continueTarget(p, data) {
     if (s.lastActive && (!bestAt || s.lastActive > bestAt)) { best = id; bestAt = s.lastActive; }
   }
   if (!firstOpen) return null;
-  return { id: best || firstOpen, fresh: !anyActivity };
+  const id = best || firstOpen;
+  const at = p.lessons[id]?.at;
+  return { id, fresh: !anyActivity, at: at && data.lessons[id].outline?.some(o => o.id === at) ? at : null };
 }
 
 export function newCards(p, data) {

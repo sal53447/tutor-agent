@@ -93,6 +93,33 @@ describe("progress store", () => {
     expect(() => P.importJSON('{"version":2}')).toThrow();
   });
 
+  it("setPosition stores at", () => {
+    P.setPosition("d1b", "d1b-05");
+    expect(P.load().lessons.d1b.at).toBe("d1b-05");
+    expect(P.load().lessons.d1b.opened).toBeTruthy();
+  });
+
+  it("recordBlock dispatches progress:block when a document exists", () => {
+    const seen = [];
+    vi.stubGlobal("CustomEvent", class { constructor(type, init) { this.type = type; this.detail = init.detail; } });
+    vi.stubGlobal("document", { dispatchEvent: e => seen.push([e.type, e.detail]) });
+    P.recordBlock("d1b-03", true);
+    expect(seen).toEqual([["progress:block", { id: "d1b-03" }]]);
+  });
+
+  it("exports with at re-import; a v3 export without at imports unchanged", () => {
+    P.setPosition("d1b", "d1b-05");
+    const json = P.exportJSON();
+    P.reset();
+    P.importJSON(json);
+    expect(P.load().lessons.d1b.at).toBe("d1b-05");
+    const old = { version: 3, lessons: { d1b: { read: null, opened: "2026-11-01T00:00:00.000Z", counts: {} } }, blocks: {}, cards: {} };
+    const before = P.lessonStatus(old, "d1b");
+    P.importJSON(JSON.stringify(old));
+    expect(P.load().lessons.d1b.at).toBeUndefined();
+    expect(P.lessonStatus(P.load(), "d1b")).toEqual(before);
+  });
+
   it("load survives a throwing localStorage", () => {
     vi.stubGlobal("localStorage", { getItem() { throw new Error("denied"); }, setItem() { throw new Error("denied"); } });
     expect(P.load()).toEqual(P.empty());

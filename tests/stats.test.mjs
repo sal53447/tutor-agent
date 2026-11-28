@@ -28,10 +28,27 @@ describe("orphan card keys", () => {
   });
 });
 
+describe("continueTarget at", () => {
+  const d = {
+    lessons: { x1a: { id: "x1a", path: "x", title: "X", course: "a", module: "m", exercises: [], cards: 0, outline: [{ id: "x1a-01", n: 1, text: "One" }, { id: "x1a-02", n: 2, text: "Two" }] } },
+    order: ["x1a"],
+  };
+  it("carries at", () => {
+    const p = empty();
+    p.lessons.x1a = { read: null, opened: iso(27), counts: {}, at: "x1a-02" };
+    expect(S.continueTarget(p, d)).toMatchObject({ id: "x1a", at: "x1a-02" });
+  });
+  it("drops a stale at", () => {
+    const p = empty();
+    p.lessons.x1a = { read: null, opened: iso(27), counts: {}, at: "x1a-99" };
+    expect(S.continueTarget(p, d).at).toBeNull();
+  });
+});
+
 describe("portal stats", () => {
   it("stats on empty progress", () => {
     const p = empty();
-    expect(S.continueTarget(p, data)).toEqual({ id: "a1a", fresh: true });
+    expect(S.continueTarget(p, data)).toEqual({ id: "a1a", fresh: true, at: null });
     expect(S.courseStats(p, data, "a", at)).toEqual({ lessonsDone: 0, lessons: 2, exercisesPassed: 0, exercises: 3, due: 0 });
     expect(S.dueCards(p, data, at)).toEqual([]);
     expect(S.newCards(p, data)).toBe(3);
@@ -43,7 +60,7 @@ describe("portal stats", () => {
     const p = empty();
     p.lessons.a1a = { read: null, opened: iso(26), counts: {} };
     p.blocks["a1b-04"] = { passed: false, attempts: 1, lastSeen: iso(27) };
-    expect(S.continueTarget(p, data)).toEqual({ id: "a1b", fresh: false });
+    expect(S.continueTarget(p, data)).toEqual({ id: "a1b", fresh: false, at: null });
     expect(S.lessonState(p, data.lessons.a1b)).toMatchObject({ state: "started", passed: 0, total: 1, lastActive: iso(27) });
 
     const q = empty();
@@ -86,7 +103,7 @@ describe("portal stats", () => {
     p.blocks["1f-06"] = { passed: true, attempts: 1, lastSeen: iso(27) };
     p.cards["zz1-01#0"] = { due: iso(1), interval: 1, reps: 1, lastGrade: "good" };
     p.lessons["1f"] = { read: iso(27), opened: iso(27), counts: {} };
-    expect(S.continueTarget(p, data)).toEqual({ id: "a1a", fresh: true });
+    expect(S.continueTarget(p, data)).toEqual({ id: "a1a", fresh: true, at: null });
     expect(S.courseStats(p, data, "a", at)).toEqual({ lessonsDone: 0, lessons: 2, exercisesPassed: 0, exercises: 3, due: 0 });
     expect(S.dueCards(p, data, at)).toEqual([]);
     expect(S.newCards(p, data)).toBe(3);

@@ -4,7 +4,7 @@
 // Shape (v3):
 // {
 //   version: 3,
-//   lessons: { "1f": { read: ISO|null, opened: ISO, counts: { exercise: 3, recall: 6 } } },
+//   lessons: { "1f": { read: ISO|null, opened: ISO, at?: "1f-06", counts: { exercise: 3, recall: 6 } } },
 //   blocks:  { "1f-06": { passed: true, attempts: 2, lastSeen: ISO } },           // exercises + playgrounds
 //   cards:   { "1f-08#2": { due: ISO, interval: 3, reps: 4, lastGrade: "good" } }  // recall cards
 // }
@@ -74,6 +74,14 @@ export function touchLesson(id, counts) {
   return save(p);
 }
 
+/** Remember the block the learner last read to in a lesson (`lessons[id].at`, optional, additive). */
+export function setPosition(id, blockId) {
+  const p = load();
+  const l = p.lessons[id] || (p.lessons[id] = { read: null, opened: now(), counts: {} });
+  l.at = blockId;
+  return save(p);
+}
+
 export function markRead(id, read = true) {
   const p = load();
   const l = p.lessons[id] || (p.lessons[id] = { read: null, opened: now(), counts: {} });
@@ -87,7 +95,9 @@ export function recordBlock(blockId, passed) {
   b.attempts += 1;
   b.passed = b.passed || !!passed;
   b.lastSeen = now();
-  return save(p);
+  save(p);
+  if (globalThis.document?.dispatchEvent) document.dispatchEvent(new CustomEvent("progress:block", { detail: { id: blockId } }));
+  return p;
 }
 
 // Recall cards: a deliberately small spaced-repetition rule. "again" → see it again in 10 minutes;

@@ -81,7 +81,9 @@ function fillContinue(el, p, data) {
   setText(el, "title", L.title);
   setText(el, "where", `${c.title} · ${m.title}`);
   setBar(el, pct(s.passed, s.total));
-  if (go) { go.textContent = "Continue lesson"; go.href = L.path; }
+  const blockN = t.at ? L.outline.find(o => o.id === t.at)?.n : null;
+  if (go) { go.textContent = "Continue lesson"; go.href = t.at ? `${L.path}#${t.at}` : L.path; }
+  if (blockN) setText(el, "where", `${c.title} · ${m.title} · block ${blockN}`);
   if (course) course.href = c.url;
 }
 

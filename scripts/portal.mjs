@@ -34,7 +34,7 @@ export function portalData(courses, facts) {
       data.modules[`${c.slug}/${m.slug}`] = { title: m.title, url: m.url, number: m.number, lessons: m.lessons.map(l => l.id) };
       for (const l of m.lessons) {
         const f = factsOf(facts, l.id);
-        data.lessons[l.id] = { id: l.id, path: l.path, title: l.title, course: c.slug, module: m.slug, exercises: f.exercises, cards: f.cards, cardKeys: f.cardKeys || [] };
+        data.lessons[l.id] = { id: l.id, path: l.path, title: l.title, course: c.slug, module: m.slug, exercises: f.exercises, cards: f.cards, cardKeys: f.cardKeys || [], outline: (f.outline || []).map(({ id, n, text }) => ({ id, n, text })) };
         data.order.push(l.id);
       }
     }
