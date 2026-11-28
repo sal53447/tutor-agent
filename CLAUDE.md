@@ -48,6 +48,7 @@ Starting Claude without MCP servers (`--strict-mcp-config`) saves only about 1.7
 | `scripts/build.mjs` | Source → page. The only writer of lesson HTML. |
 | `assets/runtime/` | `boot.js` page entry (mounts widgets; no longer renders page chrome, the build does); `lesson-nav.js` current block, outline marks, resume offer, J/K keys; `widgets/` stepper (queue/chain/timeline/array), diagram, plot, playground, exercise, recall; `sandbox.js` + `harness.js` code execution; `progress.js` localStorage progress; `portal.js` + `stats.js` fill the generated portal pages (home, course, module, progress, review; `scripts/portal.mjs`) from progress. |
 | `scripts/validate.mjs`, `run-snippets.mjs`, `smoke.mjs` | The gates. |
+| `assets/concepts.json` | **The concept map.** Concepts (`<course>.<slug>`, permanent) with prerequisites, the blocks that teach them and the exercises/cards that check them, and misconceptions with probes. Checked by validate (`scripts/lib/concepts.mjs`); authors update it with each lesson. |
 | `INDEX.md` | Concept map of lessons. The tutor navigates by it. Refresh with `curriculum-indexer`. |
 
 ## Agents and skills

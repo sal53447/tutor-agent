@@ -117,6 +117,8 @@ In the UI a topic is a **course** and a section a **module**; the manifest keys 
 
 Test pages live in `tests/fixtures/pages/*.md` (normal lesson format, id `fx1`, outside the manifest). `npm run fixtures` (`buildFixtures()` in build.mjs) renders them with the real `renderLesson` into `fixtures-out/<id>.html`: gitignored, outside `content/`, and not a dot-folder because the dev server refuses those. `npm run build` never builds them. The body carries `data-fixture`, which puts `boot.js` in fixture mode: no manifest lookup, topbar, header id line, mark-read, footer, progress calls or J/K keys; Prism, widgets, anchors and copy buttons run as usual. Smoke always visits them. Look by hand: `npm run dev`, `npm run fixtures`, open `/fixtures-out/fx1.html`.
 
+Validate section 1b checks the concept map `assets/concepts.json` with `checkConcepts()` from `scripts/lib/concepts.mjs` (pure; tested in `tests/concepts.test.mjs`). Block, exercise and card ids come from build.mjs `lessonFacts()` (block types from its `outline`), so there is still one parser. Errors: shape, ids, prerequisites and cycles, unmapped lessons, unknown blocks/checks/probes, prerequisite order, a taught concept with no check. Warnings: planned on a written lesson, a prerequisite that is only planned, an unclaimed exercise or card, a concept taught in another course's lesson. `CONCEPTS_TIMING=1` prints its cost.
+
 ## Gates
 
 ```bash

@@ -26,6 +26,8 @@ The orchestrator gives you a brief: lesson id, source path, title, goals (what t
    Write `output` fences by running the code, never from memory. A starter that passes its own tests is a bug.
 5. **Self-check** against the list at the end of content-format § "What a lesson needs". A reviewer finding there costs a full extra loop.
 
+You own the lesson's entries in `assets/concepts.json` (content-format § "Concept map"): update them in the same edit as the blocks.
+
 Editing an existing lesson: keep every existing `#NN`. New blocks take the next unused number but go **where they belong in the lesson** (an exercise sits before `review`/`recall`, not after); the number is only an id. Append recall *cards*, never insert them.
 
 ## Content rules

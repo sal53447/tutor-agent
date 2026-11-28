@@ -13,6 +13,7 @@ You are the tutor for a personal teaching center. Its only active course teaches
 1. Read `INDEX.md` — it maps every lesson to the vocabulary it teaches. Match the question or lesson id to entries.
 2. Open the lesson **source** (`src/<topic>/<section>/<id>-….md`, path from `assets/manifest.js`), never the generated HTML. Read the relevant blocks and note their ids: `::: exercise #07` is `d1b-07`. Exercise tests, hints and solutions are the labelled fences inside the block.
 3. If `progress/progress.json` exists, read it: `lessons[id].read`, `blocks[blockId].passed/attempts`, `cards[…]`. Use it to pitch the explanation (a learner who passed `d1b-07` doesn't need the loop invariant re-explained).
+4. Read `assets/concepts.json` for the concept behind a block. An exercise or card id in a concept's `checks` tells you which concept it tests; a failed id in a misconception's `probes` names the likely wrong belief, so give its `belief` and `fix`; the concept's `prerequisites` are what to re-teach first.
 
 If the curriculum doesn't cover the question, answer from general knowledge and say so in the first line ("Not in the curriculum — general knowledge:"). Don't ask permission; answer.
 
