@@ -1,10 +1,12 @@
 // Lesson page entry point. A lesson file contains only <article class="lesson"> with blocks;
-// this module renders the chrome (topbar, breadcrumb, prev/next, footer, mark-read), highlights
+// this module wires the build-rendered frame (outline, bar, resume, pager) to progress, highlights
 // code, and mounts a widget for every interactive block.
 
-import { CURRICULUM, findLesson, neighbours } from "/assets/manifest.js";
-import { h, toast, applyTheme, themeButton } from "./ui.js";
-import { load, touchLesson, markRead, lessonStatus } from "./progress.js";
+import { CURRICULUM, findLesson } from "/assets/manifest.js";
+import { h, toast, applyTheme } from "./ui.js";
+import { load, touchLesson, markRead } from "./progress.js";
+import { fillNav } from "./portal.js";
+import { mountLessonNav } from "./lesson-nav.js";
 
 const WIDGETS = ["playground", "exercise", "stepper", "diagram", "plot", "recall"];
 const STATIC_BLOCKS = ["concept", "bridge", "review"];
@@ -14,44 +16,22 @@ applyTheme();
 
 async function main() {
   const id = document.body.dataset.lesson;
-  const fixture = "fixture" in document.body.dataset; // test page outside the manifest: no chrome, no progress
+  const fixture = "fixture" in document.body.dataset; // test page outside the manifest: no progress
   const lesson = fixture ? { id } : id ? findLesson(id) : null;
   const article = document.querySelector("article.lesson");
   if (!lesson || !article) { console.error("boot: body[data-lesson] does not match the manifest"); return; }
-  let prev = null, next = null;
-  const href = (l) => l.path;
+  const data = (() => { try { return JSON.parse(document.getElementById("lesson-data")?.textContent || "null"); } catch { return null; } })();
 
-  if (!fixture) {
-  let index, total;
-  ({ prev, next, index, total } = neighbours(id));
-
-  // --- Topbar
-  const crumb = `${lesson.topic.title} › ${lesson.section.title} › ${lesson.id}`;
-  const topbar = h("nav", { class: "topbar" },
-    h("a", { href: "/", class: "home" }, "← Index"),
-    h("span", { class: "crumb" }, crumb),
-    h("span", { class: "nav-links" },
-      h("a", { href: prev ? href(prev) : "#", class: prev ? "" : "disabled", id: "prev-link" }, "← Prev"),
-      h("a", { href: "/review.html", title: "Spaced review" }, "Review"),
-      h("a", { href: next ? href(next) : "#", class: next ? "" : "disabled", id: "next-link" }, "Next →"),
-      themeButton()));
-  document.body.prepend(topbar);
-
-  // --- Header: id line + mark-read
-  const header = article.querySelector(":scope > header");
-  if (header) {
-    header.prepend(h("div", { class: "lesson-id" }, `${lesson.topic.title} · ${lesson.section.title} · ${lesson.id} · ${index + 1}/${total}`));
-    const cb = h("input", { type: "checkbox" });
-    cb.checked = !!load().lessons[id]?.read;
-    cb.addEventListener("change", () => { markRead(id, cb.checked); toast(cb.checked ? "Marked as read" : "Unmarked"); });
-    header.appendChild(h("label", { class: "mark-done" }, cb, " Mark as read"));
+  // --- Read tick in the generated header
+  const tick = article.querySelector("header .read-tick input");
+  if (tick && !fixture) {
+    tick.checked = !!load().lessons[id]?.read;
+    tick.addEventListener("change", () => { markRead(id, tick.checked); toast(tick.checked ? "Marked as read" : "Unmarked"); });
   }
 
-  // --- Footer prev/next cards
-  const card = (l, dir, cls) => l
-    ? h("a", { class: `${cls}`, href: href(l) }, h("span", { class: "dir" }, dir), h("span", { class: "title" }, `${l.id}. ${l.title}`))
-    : h("a", { class: `${cls} disabled`, href: "#" }, h("span", { class: "dir" }, dir), h("span", { class: "title" }, dir.startsWith("←") ? "(start of curriculum)" : "(end of curriculum)"));
-  article.appendChild(h("footer", { class: "lesson-footer" }, card(prev, "← Previous", "prev-card"), card(next, "Next →", "next-card next")));
+  if (!fixture) {
+    fillNav(load(), data || { lessons: {}, order: [], courses: {} });
+    document.title = `${lesson.id}. ${lesson.title} · ${CURRICULUM.title}`;
   }
 
   // --- Prism
@@ -96,18 +76,21 @@ async function main() {
     pre.appendChild(btn);
   });
 
-  // --- Keyboard: J/K or arrows for next/prev (outside inputs)
-  if (!fixture) document.addEventListener("keydown", (e) => {
-    if (e.target.closest("input, textarea, select, .st, .card, [contenteditable]")) return;
-    if ((e.key === "j" || e.key === "ArrowRight") && next) location.href = href(next);
-    if ((e.key === "k" || e.key === "ArrowLeft") && prev) location.href = href(prev);
-  });
+  if (data?.outline) mountLessonNav(document, { lessonId: id, outline: data.outline, fixture });
 
-  if (fixture) return;
-  // Completion hint
-  const st = lessonStatus(load(), id, [...article.querySelectorAll('section.block[data-block="exercise"]')].map(b => b.id));
-  if (st.total) document.querySelector(".lesson-id")?.append(` · ${st.passed}/${st.total} exercises passed`);
-  document.title = `${lesson.id}. ${lesson.title} · ${CURRICULUM.title}`;
+  // --- "P of K exercises passed" once any exercise was attempted
+  if (!fixture) {
+    const showExercises = () => {
+      const el = document.querySelector('[data-part="exercises"]');
+      const ids = [...article.querySelectorAll('section.block[data-block="exercise"]')].map(b => b.id);
+      if (!el || !ids.length) return;
+      const p = load();
+      if (!ids.some(b => p.blocks[b]?.attempts > 0)) return;
+      el.textContent = `${ids.filter(b => p.blocks[b]?.passed).length} of ${ids.length} exercises passed`;
+    };
+    showExercises();
+    document.addEventListener("progress:block", showExercises);
+  }
 }
 
 main();
