@@ -67,6 +67,11 @@ Math works in every Markdown surface: prose, MCQ options, hints, `explain` fence
 
 ## Block types
 
+### `title=`: naming a block
+`title="…"` is optional on any block (`::: stepper #02 kind=array title="Watch it run"`). It is shown in the lesson outline and as the block's heading (concepts keep their `##`). Inline Markdown works (`` `code` ``); an empty `title=""` is a source error. Without it the name falls back to: a concept's first `##`/`###` heading ("Reading" if none); an exercise's kind ("Predict the output", "Fix the code", "Complete the function", "Pick the answer"); "Recall cards (N)" for recall; otherwise `tag="…"`, then the type's default label ("Try it", "Python bridge", …).
+
+Giveaway rule: an exercise title is visible before the learner starts, so name the task, not the bug or pattern ("Fix the loop", not "Fix the lo = mid infinite loop").
+
 ### concept / bridge / review: prose
 ```markdown
 ::: concept #01

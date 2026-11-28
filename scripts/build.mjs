@@ -176,6 +176,7 @@ function renderBlock(b, lessonId) {
 function renderBlockBody(b, lessonId) {
   const id = `${lessonId}-${b.num}`;
   const fail = (msg) => { throw new SourceError(b.line, `#${b.num} ${b.type}: ${msg}`); };
+  if (b.attrs.title === "") fail("title= is empty");
   const tag = `<div class="tag">${esc(b.attrs.tag || DEFAULT_TAGS[b.type] || "")}</div>\n`;
   const attrs = { "data-block": b.type, id };
   let inner = "";
@@ -313,6 +314,33 @@ ${body}
 `;
 }
 
+const EXERCISE_NAMES = { predict: "Predict the output", fix: "Fix the code", complete: "Complete the function", mcq: "Pick the answer" };
+
+/** The name of one parsed block as inline HTML (no math): `title=`, else by type (concept: first heading,
+ *  exercise: by kind, recall: card count), else `tag=` / the default label. */
+export function blockName(b) {
+  if (b.attrs.title === "") throw new SourceError(b.line, `#${b.num} ${b.type}: title= is empty`);
+  if (b.attrs.title) return inlineNoMath(b.attrs.title);
+  if (b.type === "concept") {
+    const h = b.body.split("\n").map(l => /^#{2,3}\s+(.*)$/.exec(l)).find(Boolean);
+    return h ? inlineNoMath(h[1]) : "Reading";
+  }
+  if (b.type === "exercise" && EXERCISE_NAMES[b.attrs.kind]) return EXERCISE_NAMES[b.attrs.kind];
+  if (b.type === "recall") return `Recall cards (${b.body.split("\n").filter(l => /^###\s+/.test(l)).length})`;
+  return inlineNoMath(b.attrs.tag || DEFAULT_TAGS[b.type] || "");
+}
+
+const plainText = (html) => html.replace(/<[^>]*>/g, "")
+  .replace(/&(lt|gt|quot|amp|#39);/g, (_, e) => ({ lt: "<", gt: ">", quot: '"', amp: "&", "#39": "'" })[e]);
+
+/** One entry per block in reading order: { id, n (1-based), type, html, text }. */
+export function lessonOutline(blocks, lessonId) {
+  return blocks.map((b, i) => {
+    const html = blockName(b);
+    return { id: `${lessonId}-${b.num}`, n: i + 1, type: b.type, html, text: plainText(html) };
+  });
+}
+
 /** What the portal needs to know about a lesson before anyone opens it: frontmatter goals (inline HTML),
  *  block count, exercise blocks (id + kind) and the recall cards (`### ` lines in recall blocks) as progress keys `<blockId>#<i>`. */
 export function lessonFacts(text, lessonId) {
@@ -325,6 +353,7 @@ export function lessonFacts(text, lessonId) {
     exercises: blocks.filter(b => b.type === "exercise").map(b => ({ id: `${lessonId}-${b.num}`, kind: b.attrs.kind })),
     cards: cardKeys.length,
     cardKeys,
+    outline: lessonOutline(blocks, lessonId),
   };
 }
 
