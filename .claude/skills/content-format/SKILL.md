@@ -233,6 +233,61 @@ log2(10^6) ≈ 19.9.
 :::
 ````
 
+#### Find-the-bug (AI code review)
+The learner reviews code an assistant wrote. They **find** the bug (write an input that breaks it), **fix** it, and say **why** it broke. This is built from the kinds above; there's no special widget.
+- **Shape:** one `kind=fix` block with `tag="AI code review"`, followed by one `kind=mcq` that asks why the code broke.
+- **Starter:** the AI's code, with a doc comment that states the false assumption and its own `console.log` checks, which pass. Below it: `const counterexample = …;` set to a value that does **not** break the code.
+- **Test 1 (find):** the tests hold a private copy of the original (`__ai`) and an oracle. Check the input domain first, then assert that `__ai` and the oracle disagree on `counterexample`. Editing the visible code doesn't help: the test uses its own copy.
+- **Hangs:** if the bug can loop forever, make it finite in the tests: a step cap inside `__ai`, or a `valueOf` read counter on the input that throws.
+- **Tests 2 and up (fix):** spec tests on the learner's function. Use neutral messages ("wrong on a hidden input"), so a failure doesn't give the counterexample away.
+- **Solution:** the fixed code **and** a working `counterexample`, so snippets proves test 1 can pass.
+- **The mcq:** its wrong options are other real bugs from the same lesson.
+
+Rules for code that looks AI-written:
+- A clean, confident doc comment that **states the false assumption** ("first occurrence", "`>> 1` is a fast floor"). Reading the comment against the code is the skill being trained.
+- The AI's own checks are included and **pass**. "Green checks ≠ correct" is half the lesson.
+- The bug survives the obvious small inputs and one "big" input. Check this with a probe before writing the prompt.
+- Exactly one planted defect, and one the lesson teaches (transfer, not trivia). No syntax tells, odd names or dead code.
+- The prompt states the input domain and every bound the tests enforce, like any fix exercise.
+
+Known limits: the why is recognised (mcq), not written. The find → fix → why order isn't enforced. "Show solution" reveals the counterexample.
+
+````markdown
+::: exercise #18 kind=fix tag="AI code review"
+**Review the AI's code.** An assistant was asked for `firstIndexOf(a, x)`: the index of the **first** occurrence of `x` in a sorted array, or -1, in O(log n). …
+1. **Find:** set `counterexample` to `[a, x]`, with `a` sorted ascending, where `firstIndexOf` returns the wrong index.
+2. **Fix** `firstIndexOf`.
+```js
+/**
+ * Index of the first occurrence of x in sorted array a, or -1.
+ * Binary search, O(log n).
+ */
+function firstIndexOf(a, x) {
+  …
+    if (a[mid] === x) return mid;     // found the first match
+  …
+}
+
+console.log(firstIndexOf([1, 3, 5, 7], 5), firstIndexOf([1, 3, 5, 7], 4), firstIndexOf([2, 2], 2)); // 2 -1 0 ✓
+
+// 1. Find: an input [a, x] where firstIndexOf is wrong
+const counterexample = [[], 0];
+```
+```js tests
+const __ai = function (a, x) { … };   // private copy of the original
+test("1. find: your input breaks the original", () => {
+  assert(Array.isArray(counterexample) && Array.isArray(counterexample[0]), "counterexample must be [array, x]");
+  const [a, x] = counterexample;
+  assert(a.every((v, i) => i === 0 || a[i - 1] <= v), "a must be sorted ascending");
+  assert(__ai(a, x) !== a.indexOf(x), "the original is right on this input");
+});
+…
+```
+…
+:::
+````
+Full example: d1b #18–#21.
+
 ### recall: spaced-repetition cards
 ```markdown
 ::: recall #15

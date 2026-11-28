@@ -29,7 +29,7 @@ export const CURRICULUM = {
         { slug: "foundations", title: "Foundations",
           intro: "How to measure an algorithm, and the first one worth measuring.", lessons: [
           { id: "d1a", file: "d1a-big-o.html",          title: "Big-O by counting operations", minutes: 35 },
-          { id: "d1b", file: "d1b-binary-search.html",  title: "Binary search and its invariant", minutes: 25 },
+          { id: "d1b", file: "d1b-binary-search.html",  title: "Binary search and its invariant", minutes: 40 },
         ]},
         { slug: "hashing-linear", title: "Hashing and linear structures",
           intro: "Structures that trade memory for speed, and linear scans that do in one pass what a nested loop does in n².", lessons: [
