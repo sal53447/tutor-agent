@@ -676,6 +676,7 @@ section.block[data-block="recall"] .deck { padding-bottom: 12px; }
   .lesson-outline summary::-webkit-details-marker { display: revert; }
   .lesson-outline ol { padding: 0 8px 8px; }
   article.lesson { padding: 24px 16px 48px; font-size: 18px; }
+  article.lesson table { display: block; overflow-x: auto; } /* a wide table scrolls in its own box, not the page */
   .lesson-layout > article.lesson { padding: 0 0 32px; }
   article.lesson h1 { font-size: 32px; }
   article.lesson h2 { font-size: 24px; margin-top: 40px; }
