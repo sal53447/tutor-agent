@@ -12,10 +12,11 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { parseSource } from "./build.mjs";
 import { parseHTML, attr, classes, find, findAll, children, text, line, byTag } from "./lib/html.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-const { CURRICULUM, LEVELS, allLessons, courses } = await import(pathToFileURL(path.join(root, "assets", "manifest.js")));
+const { CURRICULUM, LEVELS, allLessons, courses, neighbours } = await import(pathToFileURL(path.join(root, "assets", "manifest.js")));
 
 const KATEX_CSS = "/assets/vendor/katex/katex.min.css";
 export const BLOCK_TYPES = ["concept", "bridge", "diagram", "stepper", "playground", "exercise", "review", "recall", "plot"];
@@ -82,6 +83,14 @@ for (const t of CURRICULUM.topics) {
     for (const l of s.lessons)
       if (!Number.isInteger(l.minutes) || l.minutes <= 0) M(`lesson ${l.id}: minutes must be a positive integer`);
   }
+}
+
+// Lesson pages carry no accent borders (no border-left stripes). Checked once per run.
+{
+  const css = await readFile(path.join(root, "assets", "styles.css"), "utf8").catch(() => "");
+  css.split("\n").forEach((ln, i) => {
+    if (/border-left(-width)?\s*:\s*[^;]*[1-9]\d*px/.test(ln)) err("assets/styles.css", i + 1, `border-left stripe (${ln.trim()}) — lesson pages must not use accent borders`);
+  });
 }
 
 // --- 2. Per-page contract
@@ -169,16 +178,18 @@ for (const file of targets) {
     const mode = attr(b, "data-mode");
     if (mode && !MODES.includes(mode)) E(b, `data-mode="${mode}" must be one of ${MODES.join("|")}`);
 
+    if (type !== "concept") {
+      const first = children(b)[0];
+      if (!first || first.tagName !== "div" || !classes(first).includes("block-label")) E(b, `${type} block must start with <div class="block-label">`);
+    }
+
     switch (type) {
       case "concept":
         if (!children(b).length) W(b, "empty concept block");
         break;
       case "bridge":
-      case "review": {
-        const tag = children(b)[0];
-        if (!tag || !classes(tag).includes("tag")) W(b, `${type} block should start with <div class="tag">…</div>`);
+      case "review":
         break;
-      }
       case "playground":
         if (!pre) E(b, "playground needs a <pre><code> starter");
         break;
@@ -232,6 +243,55 @@ for (const file of targets) {
       }
     }
   });
+
+  // lesson frame: site nav, bar, outline, goals, pager, #lesson-data
+  const M = blocks.length;
+  const navs = findAll(body, n => n.tagName === "nav" && classes(n).includes("site-nav"));
+  if (navs.length !== 1) E(body, `need exactly one nav.site-nav (found ${navs.length})`);
+  else {
+    const cur = findAll(navs[0], n => attr(n, "aria-current") !== null);
+    if (cur.length !== 1 || cur[0].tagName !== "a" || text(cur[0]).trim().split(/\s+/)[0] !== "Courses") E(navs[0], 'nav.site-nav needs aria-current only on the Courses link');
+  }
+  const course = courses().find(c => c.modules.some(m => m.lessons.some(l => l.id === lesson.id)));
+  const mod = course?.modules.find(m => m.lessons.some(l => l.id === lesson.id));
+  const bars = findAll(body, n => n.tagName === "div" && classes(n).includes("lesson-bar"));
+  if (bars.length !== 1) E(body, `need exactly one div.lesson-bar (found ${bars.length})`);
+  else {
+    const crumb = find(bars[0], n => n.tagName === "nav" && classes(n).includes("crumbs"));
+    if (!crumb) E(bars[0], "div.lesson-bar needs a nav.crumbs");
+    else {
+      const ch = byTag(crumb, "a").map(a => attr(a, "href"));
+      for (const want of [course?.url, mod?.url]) if (want && !ch.includes(want)) E(crumb, `nav.crumbs must link ${want}`);
+    }
+    const pos = find(bars[0], n => attr(n, "data-part") === "pos");
+    const wantPos = `${M} block${M === 1 ? "" : "s"}`;
+    if (!pos) E(bars[0], 'lesson-bar needs [data-part="pos"]');
+    else if (text(pos).trim() !== wantPos) E(pos, `[data-part="pos"] says "${text(pos).trim()}", expected "${wantPos}"`);
+  }
+  const outlines = findAll(body, n => n.tagName === "nav" && classes(n).includes("lesson-outline"));
+  if (outlines.length !== 1) E(body, `need exactly one nav.lesson-outline (found ${outlines.length})`);
+  else {
+    const hrefs = byTag(outlines[0], "a").map(a => attr(a, "href"));
+    const want = blocks.map(b => "#" + attr(b, "id"));
+    if (hrefs.length !== M || hrefs.some((h, i) => h !== want[i]))
+      E(outlines[0], `nav.lesson-outline must have ${M} links matching the block ids in order (found ${hrefs.length}: ${hrefs.join(" ")})`);
+  }
+  let goalCount = 0;
+  try { const g = parseSource(await readFile(path.join(root, lesson.src), "utf8")).meta.goals; goalCount = Array.isArray(g) ? g.length : 0; }
+  catch (e) { E(0, `cannot read goals from ${lesson.src}: ${e.message}`); }
+  const goalLists = findAll(header || article, n => n.tagName === "ul" && classes(n).includes("lesson-goals"));
+  const goalItems = goalLists.reduce((a, ul) => a + children(ul).filter(c => c.tagName === "li").length, 0);
+  if (goalLists.length > 1 || goalItems !== goalCount) E(header || article, `ul.lesson-goals has ${goalItems} items, frontmatter goals has ${goalCount}`);
+  const { prev, next } = neighbours(lesson.id);
+  for (const [cls, nb] of [["pager-prev", prev], ["pager-next", next]]) {
+    const a = findAll(body, n => n.tagName === "a" && classes(n).includes(cls));
+    const want = nb ? nb.path : mod?.url;
+    if (a.length !== 1) E(body, `need exactly one a.${cls} (found ${a.length})`);
+    else if (attr(a[0], "href") !== want) E(a[0], `a.${cls} href is "${attr(a[0], "href")}", expected "${want}"`);
+  }
+  const ld = find(body, n => n.tagName === "script" && attr(n, "id") === "lesson-data");
+  if (!ld) E(body, "missing #lesson-data");
+  else { try { JSON.parse(text(ld)); } catch (e) { E(ld, `#lesson-data is not valid JSON: ${e.message}`); } }
 
   // per-lesson composition
   const need = (type, min, msg) => { if ((counts[type] || 0) < min) (strict ? E : W)(body, msg); };

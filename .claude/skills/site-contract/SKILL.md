@@ -37,14 +37,24 @@ If any step is missing, authors either can't use the change or will misuse it.
 
 ```html
 <body data-lesson="d1b" data-level="interactive">
+<nav class="site-nav">…</nav>                      <!-- exactly one; aria-current only on Courses -->
+<div class="lesson-bar"><nav class="crumbs">…</nav> bar-prev · [data-part="pos"] "M blocks" · bar-next · .p-bar</div>
+<div class="lesson-layout">
+<nav class="lesson-outline"><details><summary>In this lesson (M)</summary><ol><li data-block-id><a href="#d1b-NN">…</a><span class="mark"></span></li>…</ol></details></nav>
 <article class="lesson">
-<header><h1>…</h1></header>
-<section class="block" data-block="concept|bridge|diagram|stepper|plot|playground|exercise|review|recall" id="d1b-NN" [data-kind] [data-lang] [data-mode]>…</section>
+<header><div class="lesson-meta">…</div><h1>…</h1><ul class="lesson-goals"><li>…</li></ul><label class="read-tick">…</label><div class="resume" hidden></div></header>
+<section class="block" data-block="concept|bridge|diagram|stepper|plot|playground|exercise|review|recall" id="d1b-NN" [data-kind] [data-lang] [data-mode]>
+  <div class="block-label"><span class="block-label-text">Block N · name</span><span class="block-chips"></span></div>  <!-- every block except concept -->
+  …</section>
 </article>
+</div>
+<nav class="lesson-pager"><a class="pager-prev">…</a><a class="pager-next">…</a></nav>
+<script type="application/json" id="lesson-data">{ lessons: { id: { cardKeys } }, outline: […] }</script>
 <script type="module" src="/assets/runtime/boot.js"></script>
 ```
 
-- `boot.js` renders the topbar, breadcrumb, prev/next, footer and mark-read, and highlights code. Pages hold content only, and exactly one script.
+- `build.mjs` renders the frame: site nav, lesson bar (crumbs, block position, progress bar), outline, goals header, block label rows, pager and `#lesson-data`. `validate.mjs` enforces it: one `nav.site-nav` with `aria-current` on Courses; `nav.crumbs` linking the course and module URLs; `[data-part="pos"]` equal to `M blocks` (`1 block` when M is 1); `nav.lesson-outline` with M links equal to `#` + the block ids in order; `ul.lesson-goals` item count equal to the frontmatter `goals`; `a.pager-prev`/`a.pager-next` equal to `neighbours()` paths (or the module URL at an end); `#lesson-data` valid JSON; a `div.block-label` first in every non-concept block; no `border-left` stripe with a pixel width in `assets/styles.css`. The legacy chrome (`topbar`, `lesson-footer`, `lesson-id`, `mark-done`) stays banned. Fixture pages (`body[data-fixture]`) are built outside `content/` and are not validated; they have the bar and outline but no nav or pager.
+- `boot.js` highlights code and mounts widgets; `lesson-nav.js` drives the frame (see Runtime map). Pages hold exactly one script.
 - Interactive payloads are `<script type="application/json">` inside the block. Shapes are in `references/widgets.md`.
 - Code goes in `<pre><code class="language-…">` with `< > &` escaped. Callouts are `<div class="callout py|warn|good|bad|review"><div class="tag">…</div>…</div>`.
 - KaTeX: pages with math link `/assets/vendor/katex/katex.min.css`; `review.js` adds that link at runtime when a collected card has math.
@@ -54,7 +64,8 @@ If any step is missing, authors either can't use the change or will misuse it.
 
 | file | role |
 |---|---|
-| `runtime/boot.js` | page entry: chrome, Prism, widget per block |
+| `runtime/boot.js` | page entry: Prism, widget per block; calls `mountLessonNav` (builds no chrome) |
+| `runtime/lesson-nav.js` | current block, outline marks, resume offer, block keys; saves the latest block via `progress.js` `setPosition` into optional `lessons[id].at` (trailing write, flushed on pagehide/hidden). Reads the outline from `#lesson-data` |
 | `runtime/widgets/stepper.js` | kinds `queue`, `chain`, `timeline`, `array`: pure SVG render functions + controls |
 | `runtime/widgets/diagram.js` | JSON nodes/edges → SVG, `layoutRows` |
 | `runtime/widgets/plot.js` | `plot` block: JSXGraph board, params, readouts (spec in `runtime/plot-spec.js`; details in `references/widgets.md`) |

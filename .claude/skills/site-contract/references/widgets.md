@@ -4,6 +4,10 @@ The runtime lives in `assets/runtime/widgets/`. This file documents the JSON eac
 (build.mjs copies it from the source's ```json fence, or assembles it from the exercise fences).
 New widget or kind → follow the six-step checklist in `../SKILL.md`.
 
+## Label row and chips
+
+`build.mjs` renders `<div class="block-label"><span class="block-label-text">Block N · name</span><span class="block-chips"></span></div>` as the first child of every non-concept block. Widgets add chips to `.block-chips` (via `blockChips(block)`): exercise `kind` and status ("Not yet" | "✗ N tries" | "✓ Passed"), playground "Runs in the page", and "express (simulated)" in express mode. Widgets never create their own label row.
+
 ## stepper (`widgets/stepper.js`)
 
 ```json
