@@ -111,7 +111,7 @@ export function mountLessonNav(doc, { lessonId, outline, fixture = false }) {
   let current = -2;
   const saver = positionSaver(id => { if (!fixture && !offerOpen) setPosition(lessonId, id); });
   const update = () => {
-    const line = barHeight() + 8;
+    const line = Math.ceil(barHeight()) + 9; // scroll-margin is ceil(bar)+8; +1 absorbs sub-pixel scroll snapping
     const i = currentIndex(blocks.map(b => b.getBoundingClientRect().top), line);
     if (i === current) return;
     current = i;
