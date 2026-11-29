@@ -1,3 +1,5 @@
+summary: The content-author runs brute-force, copy-then-brute-force and correct-but-wasteful solutions against every counted cap and reports the counts; saves an estimated ~63k tokens per lesson.
+
 # #19 Author proves exercise caps against wrong solutions
 
 No advisors on this card: the finding and the fix both come from #10's cost measurement
