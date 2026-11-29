@@ -1,8 +1,8 @@
 // Shared by the trace generators in this folder: record full states while an algorithm runs, then
-// turn them into carry-over steps (only what changed, `null` removes, `mark`/`active` restated).
+// turn them into carry-over steps (only what changed, `null` removes, `mark`/`active`/`deps` restated).
 
 const isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const ONE_STEP = ["mark", "active"];
+const ONE_STEP = ["mark", "active", "deps"];
 
 // What changed from a (full) to b (full): plain objects recurse, arrays/scalars replace, null removes.
 function diff(a, b) {

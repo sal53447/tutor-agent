@@ -745,3 +745,28 @@ section.block[data-block="recall"] .deck { padding-bottom: 12px; }
 .st-weight text { fill: var(--ink); font-size: 12px; font-weight: 600; }
 .st-weight.rejected text { fill: var(--dim); font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { .st-gnode.new .st-gbody { animation: none; } }
+
+/* stepper: grid. Each cell state differs by more than colour: visited fill + 2 px outline, mark hatching,
+   active 3 px outline + bold label, dep dashed outline, pruned dashed + faded, ghost dashed + dim italic label. */
+.st-gcell rect { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.st-gcell.visited rect { fill: var(--acc-soft); stroke: var(--acc); stroke-width: 2; }
+.st-gcell.mark rect { stroke: var(--acc); stroke-width: 2; }
+.st-gcell .st-hatched { stroke: none; }
+.st-hatch line { stroke: var(--acc); stroke-width: 2; opacity: 0.55; }
+.st-gcell.dep rect { stroke: var(--acc); stroke-width: 2; stroke-dasharray: 3 2; }
+.st-gcell.active rect { stroke: var(--acc); stroke-width: 3; stroke-dasharray: none; }
+.st-gcell.pruned { opacity: 0.55; }
+.st-gcell.pruned rect { stroke: var(--dim); stroke-dasharray: 4 3; }
+.st-gcell.ghost rect { fill: var(--sunk); stroke: var(--dim); stroke-dasharray: 4 3; }
+.st-gcell.new rect:first-child { animation: st-pop 0.45s ease-out; transform-box: fill-box; transform-origin: center; }
+.st-gval { fill: var(--ink); font-size: 15px; font-weight: 600; }
+.st-gval.active { font-weight: 800; }
+.st-gval.mark, .st-gval.onpath { paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.st-gval.visited.onpath { stroke: var(--acc-soft); }
+.st-gval.pruned { opacity: 0.55; }
+.st-gval.ghost { fill: var(--dim); font-style: italic; font-weight: 400; }
+.st-head { fill: var(--dim); font-size: 13px; font-weight: 600; }
+.st-path { fill: none; stroke: var(--acc); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; opacity: 0.8; }
+.st-dep { fill: none; stroke: var(--acc); stroke-width: 2.5; }
+.st-darrow path, .st-ptr-tip { fill: var(--acc); }
+@media (prefers-reduced-motion: reduce) { .st-gcell.new rect:first-child { animation: none; } }

@@ -155,6 +155,7 @@ Each step shows exactly one visible change. Use 6–12 steps; for steppers longe
 | `timeline` | `lanes` `[{name, items:[{label, state: idle\|active\|done}]}]` | phases: divide → conquer → combine |
 | `tree` | `level` (LeetCode level order, `null` = missing child; key = index) **or** `nodes` `[{id, label, parent?, side?: "L"\|"R"}]` (key = id; no `parent` = a root, several = a forest), `showArray` (level form: the array under the tree), `visited` `[keys]`, `style` `{key: "pruned"\|"end"\|"ghost"}`, `badge` `{key: text}`, `pointers` `{name: key}`, `lists` `{name: [items]}` and `vars` (side panel), `mark` `[keys]`, `active` key | heaps, BSTs, tree recursion (heights, traversals), tries, union-find forests, memoised call trees |
 | `graph` | structure once at spec level (below); per step `nodes` `{id: {state?, badge?}}` (state `idle`\|`frontier`\|`current`\|`done`, or `white`\|`grey`\|`black`), `edges` `{"u-v": tree\|relaxed\|rejected\|chosen\|back}`, `lists` and `vars` (side panel: `queue`, `stack`, `heap` as `"A:3"`, `order`), `mark` `[ids]`, `active` id | BFS/DFS, shortest paths, topological sort, components, MST |
+| `grid` | `cells` (rows of values, rectangular, ≤ 7×7; `""` = not filled yet), `rowHeads`/`colHeads` (labels; `ε` for the empty prefix), `visited` `[[r,c]]` (shaded), `path` `[[r,c]]` (a line through cell centres), `style` `{"r,c": "pruned"\|"ghost"}`, `rowPtr`/`colPtr` `{name: index}` (pointers on the heads; 1–2 character names), `lists` and `vars` (side panel), `mark` `[[r,c]]` (hatched), `active` `[r,c]`, `deps` `[[r,c]]` (arrows into `active`) | DP tables (LCS, edit distance, knapsack), grid BFS, flood fill, backtracking boards (N-queens, word search) |
 
 `tree` carries state over: each step lists only what changed. Objects (`badge`, `style`, `pointers`, `lists`, `vars`) merge key by key, arrays (`level`, `nodes`, `visited`, a list) replace whole, and `null` removes a key (`"pointers": { "p": null }`). `mark`, `active` and `deps` last one step, so restate them. A tree has at most 15 nodes and 4 levels in every step; more is a build error, as are an unknown state key and a key in `mark`/`badge`/`pointers`/… that is not a node. A step that changes nothing visible (same state, same `line`) is a warning.
 ````markdown
@@ -179,6 +180,19 @@ Each step shows exactly one visible change. Use 6–12 steps; for steppers longe
   "steps": [
     { "label": "Start", "line": 3, "state": { "nodes": { "S": { "state": "frontier", "badge": "0" }, "A": { "badge": "∞" }, "B": { "badge": "∞" } }, "lists": { "heap": ["S:0"] } } },
     { "label": "Settle S = 0", "line": 11, "state": { "nodes": { "S": { "state": "current" }, "A": { "state": "frontier", "badge": "4" }, "B": { "state": "frontier", "badge": "1" } }, "edges": { "S-A": "relaxed", "S-B": "relaxed" }, "lists": { "heap": ["B:1", "A:4"] } } }
+  ] }
+```
+:::
+````
+
+`grid` carries over like `tree`. `active` is the cell being computed, `deps` the cells its value comes from (drawn as arrows into it; `deps` needs `active`), `mark` cells being compared or attacked; all three last one step. Cell states: `visited` (shaded, outlined), `mark` (hatched), `active` (thick outline), `pruned` (dashed and faded: tried and taken back), `ghost` (dashed, dim label: empty or unused). A changed value pops. A grid may fill one row per step once the first 2–3 cells have shown the pattern one cell at a time; the no-change warning still applies. Cells, heads and every `[r,c]`, `style` key and pointer must fit the grid, or the build fails.
+````markdown
+::: stepper #05 kind=grid title="LCS table"
+```json
+{ "steps": [
+    { "label": "Empty prefixes", "line": 3, "state": { "cells": [[0, 0, 0], [0, "", ""], [0, "", ""]], "rowHeads": ["ε", "A", "B"], "colHeads": ["ε", "B", "A"] } },
+    { "label": "dp[1][1]: A ≠ B", "line": 8, "state": { "cells": [[0, 0, 0], [0, 0, ""], [0, "", ""]], "rowPtr": { "i": 1 }, "colPtr": { "j": 1 }, "active": [1, 1], "deps": [[0, 1], [1, 0]] } },
+    { "label": "dp[1][2]: A = A", "line": 7, "state": { "cells": [[0, 0, 0], [0, 0, 1], [0, "", ""]], "colPtr": { "j": 2 }, "active": [1, 2], "deps": [[0, 1]] } }
   ] }
 ```
 :::

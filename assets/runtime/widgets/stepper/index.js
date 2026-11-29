@@ -14,7 +14,7 @@
 //   chain    { "nodes": [{ "id": "a", "label": "obj", "fields": ["x: 1"] }], "edges": [["a","b","[[Prototype]]"]], "active": ["a"] }
 //   timeline { "lanes": [{ "name": "Server", "items": [{ "label": "render RSC", "state": "active|done|idle" }] }] }
 //   array    { "cells": [1, 3, 5], "pointers": { "lo": 0, "hi": 2 }, "window": [0, 2], "mark": [1], "vars": { "target": 5 } }
-//   tree / graph: carry-over states, see stepper-spec.js (graph structure is spec-level "graph")
+//   tree / graph / grid: carry-over states, see stepper-spec.js (graph structure is spec-level "graph")
 //
 // Pure render functions are exported for tests; mount() wires controls and keyboard.
 
@@ -26,11 +26,12 @@ import { renderTimeline } from "./timeline.js";
 import { renderArray } from "./array.js";
 import { renderTree } from "./tree.js";
 import { renderGraph } from "./graph.js";
+import { renderGrid } from "./grid.js";
 import { resolveSteps } from "../../stepper-spec.js";
 
-export { renderQueue, renderChain, renderTimeline, renderArray, renderTree, renderGraph };
+export { renderQueue, renderChain, renderTimeline, renderArray, renderTree, renderGraph, renderGrid };
 
-export const RENDERERS = { queue: renderQueue, chain: renderChain, timeline: renderTimeline, array: renderArray, tree: renderTree, graph: renderGraph };
+export const RENDERERS = { queue: renderQueue, chain: renderChain, timeline: renderTimeline, array: renderArray, tree: renderTree, graph: renderGraph, grid: renderGrid };
 
 export function mount(block) {
   const spec = blockJSON(block);
