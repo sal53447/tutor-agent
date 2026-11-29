@@ -333,7 +333,7 @@ for (const id of fixtureIds) {
     await page.waitForFunction(() => [...document.querySelectorAll('section.block[data-block="plot"]')].every(b => b.querySelector(".plot-board svg, .widget-error")));
     for (const b of await page.locator(".widget-error").allTextContents()) fail(id, "widget error: " + b);
     const katex = await page.locator(".katex").count(), display = await page.locator(".math-display .katex").count();
-    const wantsMath = await page.locator('link[href="/assets/vendor/katex/katex.min.css"]').count();
+    const wantsMath = await page.locator('link[href="/assets/vendor/katex/katex.min.css"], .math-display').count();
     if (wantsMath && (katex < 1 || display < 1)) fail(id, `math: ${katex} .katex, ${display} .math-display .katex (want ≥ 1 each)`);
     else if (wantsMath) {
       const font = await page.locator(".katex").first().evaluate(el => getComputedStyle(el).fontFamily);
