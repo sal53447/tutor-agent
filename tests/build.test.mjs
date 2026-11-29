@@ -183,6 +183,22 @@ describe("build stepper checks", () => {
   it("rejects an unknown stepper kind", () => {
     expect(() => renderLesson(tree("heap", ok), lesson)).toThrow(/kind/);
   });
+  const bad = (kind, json, kindAttr = kind) => `${head}::: stepper #02 kind=${kindAttr}\n\`\`\`json\n${JSON.stringify(json)}\n\`\`\`\n:::\n`;
+  const failsClean = (src, re) => {
+    let err;
+    try { renderLesson(src, lesson); } catch (e) { err = e; }
+    expect(err?.constructor.name).toBe("SourceError");
+    expect(err.message).toMatch(re);
+    expect(err.line).toBe(parseSource(src).blocks[0].line);
+  };
+  it("reports malformed new-kind specs as SourceErrors, not TypeErrors", () => {
+    failsClean(bad("tree", { steps: {} }), /#02 stepper: spec: "steps" must be an array/);
+    failsClean(bad("tree", { steps: [null, null] }), /#02 stepper: step 1: a step must be an object/);
+    failsClean(bad("tree", { steps: [{ state: { nodes: [null] } }, ok[1]] }), /#02 stepper: step 1: node 1 needs an "id"/);
+  });
+  it("reports a spec-level error with the spec: prefix", () => {
+    failsClean(bad("graph", { steps: [{ state: {} }] }), /#02 stepper: spec: stepper kind=graph needs a spec-level "graph"/);
+  });
   it("accepts a valid tree stepper", () => {
     expect(renderLesson(tree("tree", ok), lesson)).toContain('data-kind="tree"');
   });

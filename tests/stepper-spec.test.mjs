@@ -69,3 +69,35 @@ describe("stepperErrors", () => {
     expect(e).toEqual([expect.objectContaining({ step: 2, level: "error", msg: expect.stringMatching(/pointer p = 2 is not a node/) })]);
   });
 });
+
+describe("malformed specs give clean errors, never throw", () => {
+  const msgs = (kind, spec) => stepperErrors(kind, spec).map((e) => `${e.step}:${e.level}:${e.msg}`);
+  it("steps must be an array", () => {
+    for (const steps of [{}, "ab", null, 3]) {
+      expect(msgs("tree", { steps })).toEqual(['0:error:"steps" must be an array']);
+    }
+    expect(msgs("grid", null)).toEqual(['0:error:"steps" must be an array']);
+    expect(() => resolveSteps("tree", { steps: {} })).not.toThrow();
+    expect(() => resolveSteps("tree", { steps: [null, 3] })).not.toThrow();
+    expect(() => resolveSteps("queue", { steps: [null] })).not.toThrow();
+  });
+  it("a step must be an object; a state, when present, a plain object", () => {
+    expect(msgs("tree", { steps: [null, null] })).toEqual(['1:error:a step must be an object', '2:error:a step must be an object']);
+    expect(msgs("tree", { steps: [{ state: "x" }] })).toEqual(['1:error:"state" must be an object']);
+  });
+  it("a step without a state means no change", () => {
+    const e = stepperErrors("tree", { steps: [{ state: { level: [1] } }, { label: "same", line: 2 }] });
+    expect(e.filter((x) => x.level === "error")).toEqual([]);
+  });
+  it("lists must be objects of arrays", () => {
+    expect(msgs("tree", tree({ level: [1], lists: { q: "ab" } }))).toEqual(['1:error:list "q" must be an array']);
+    expect(msgs("tree", tree({ level: [1], lists: [1] }))).toEqual(['1:error:"lists" must be an object']);
+    expect(msgs("tree", tree({ level: [1], lists: { q: [1], gone: null } }))).toEqual([]);
+  });
+  it("tree level and nodes must be arrays; nodes need an id", () => {
+    expect(msgs("tree", tree({ level: "ab" }))).toEqual(['1:error:"level" must be an array']);
+    expect(msgs("tree", tree({ nodes: {} }))).toEqual(['1:error:"nodes" must be an array']);
+    expect(msgs("tree", tree({ nodes: [null] }))).toEqual(['1:error:node 1 needs an "id"']);
+    expect(msgs("tree", tree({ nodes: [{ id: "a" }, { label: "x" }] }))).toEqual(['1:error:node 2 needs an "id"']);
+  });
+});

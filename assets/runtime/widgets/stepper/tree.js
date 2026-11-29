@@ -15,7 +15,8 @@ function buildRuns(states) {
     const seen = new Set();
     const entries = [];
     for (const n of st.nodes) {
-      const id = String(n && n.id);
+      if (!n || typeof n !== "object") continue;
+      const id = String(n.id);
       if (seen.has(id)) continue;
       seen.add(id);
       entries.push([id, n.parent == null ? null : String(n.parent), n.side]);
@@ -182,7 +183,7 @@ export function renderTree(state, prev = {}, ctx = {}) {
 
   const out = h("div", { class: "st-multi" }, svg);
   if (state.showArray && Array.isArray(state.level)) out.appendChild(renderStrip(state, prev, mark, ptrs, prevPtr, stackMax));
-  const panel = renderPanel(state, prev);
+  const panel = renderPanel(state, ctx.i === 0 ? null : prev);
   if (panel) out.appendChild(panel);
   return out;
 }

@@ -218,7 +218,8 @@ function renderBlockBody(b, lessonId, pos = { n: 1, k: 1 }) {
         if (!STEPPER_KINDS.includes(kind)) fail(`kind must be one of ${STEPPER_KINDS.join("|")}`);
         attrs["data-kind"] = kind;
         const spec = json(one("json", true));
-        const bad = stepperErrors(kind, spec).find(e => e.level === "error");
+        let bad;
+        try { bad = stepperErrors(kind, spec).find(e => e.level === "error"); } catch (e) { fail(`invalid spec: ${e.message}`); }
         if (bad) fail(`${bad.step ? `step ${bad.step}` : "spec"}: ${bad.msg}`);
         inner = tag + prose + script(spec);
         break;

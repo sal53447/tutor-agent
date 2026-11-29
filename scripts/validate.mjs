@@ -13,7 +13,7 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseSource, lessonFacts } from "./build.mjs";
-import { STEPPER_KINDS, stepperErrors } from "../assets/runtime/stepper-spec.js";
+import { MERGING, STEPPER_KINDS, stepperErrors } from "../assets/runtime/stepper-spec.js";
 import { checkConcepts } from "./lib/concepts.mjs";
 import { parseHTML, attr, classes, find, findAll, children, text, line, byTag } from "./lib/html.mjs";
 
@@ -234,7 +234,7 @@ for (const file of targets) {
         const kind = attr(b, "data-kind") || "queue";
         if (!STEPPER_KINDS.includes(kind)) E(b, `stepper data-kind="${kind}" must be one of ${STEPPER_KINDS.join("|")}`);
         if (!spec || !Array.isArray(spec.steps) || spec.steps.length < 2) E(b, "stepper needs ≥2 steps");
-        else spec.steps.forEach((s, j) => { if (!s.state || typeof s.state !== "object") E(b, `step ${j + 1} has no state`); if (!s.label) W(b, `step ${j + 1} has no label`); });
+        else spec.steps.forEach((s, j) => { if (!s) { if (!MERGING.has(kind)) E(b, `step ${j + 1} has no state`); return; } if (!MERGING.has(kind) && (!s.state || typeof s.state !== "object")) E(b, `step ${j + 1} has no state`); if (!s.label) W(b, `step ${j + 1} has no label`); });
         if (spec && Array.isArray(spec.steps)) for (const { step, level, msg } of stepperErrors(kind, spec)) (level === "error" ? E : W)(b, `${step ? `step ${step}` : "spec"}: ${msg}`);
         break;
       }

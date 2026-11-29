@@ -36,6 +36,22 @@ describe("graphSpecErrors", () => {
   });
 });
 
+describe("graphSpecErrors on malformed input", () => {
+  it("nodes and edges must be arrays", () => {
+    expect(graphSpecErrors({ nodes: {}, edges: [] })).toContain('"nodes" must be an array');
+    expect(graphSpecErrors({ nodes: N("A", "B"), edges: "AB" })).toContain('"edges" must be an array');
+  });
+  it("nodes need an id", () => {
+    expect(graphSpecErrors(G({ nodes: [null, { label: "x" }, ...N("A")], edges: [] }))).toEqual(['node 1 needs an "id"', 'node 2 needs an "id"']);
+  });
+  it("edges must be arrays", () => {
+    expect(graphSpecErrors(G({ edges: ["AB"] }))).toEqual(["edge 1 must be an array [from, to]"]);
+  });
+  it("does not throw on a placed graph with a null node", () => {
+    expect(() => graphSpecErrors({ nodes: [null, { id: "A", x: 0, y: 0 }], edges: [] })).not.toThrow();
+  });
+});
+
 describe("edgeKey and graphStateErrors", () => {
   it('"B-A" names edge A-B in an undirected graph', () => {
     expect(edgeKey(G(), "B-A")).toBe("A-B");

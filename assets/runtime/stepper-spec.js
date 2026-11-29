@@ -32,11 +32,12 @@ function withoutOneStep(state) {
 }
 
 export function resolveSteps(kind, spec) {
-  const steps = (spec && spec.steps) || [];
-  if (!MERGING.has(kind)) return steps.map((s) => s.state || {});
+  const steps = spec && Array.isArray(spec.steps) ? spec.steps : [];
+  const stateOf = (s) => (s && isPlain(s.state) ? s.state : {});
+  if (!MERGING.has(kind)) return steps.map((s) => (s && s.state) || {});
   const out = [];
   steps.forEach((s, i) => {
-    out[i] = mergeState(withoutOneStep(out[i - 1] || {}), s.state || {});
+    out[i] = mergeState(withoutOneStep(out[i - 1] || {}), stateOf(s));
   });
   return out;
 }
@@ -77,6 +78,12 @@ export function treeShape(state) {
   if (hasLevel === hasNodes) {
     return { form: null, keys, parent, side, depth: 0, errors: ['needs exactly one of "level" or "nodes"'] };
   }
+  if (hasLevel && !Array.isArray(state.level)) {
+    return { form: null, keys, parent, side, depth: 0, errors: ['"level" must be an array'] };
+  }
+  if (hasNodes && !Array.isArray(state.nodes)) {
+    return { form: null, keys, parent, side, depth: 0, errors: ['"nodes" must be an array'] };
+  }
   if (hasLevel) {
     const { nodes, leftover } = parseLevel(state.level);
     let depth = 0;
@@ -90,14 +97,14 @@ export function treeShape(state) {
     if (leftover > 0) errors.push(`level has ${leftover} value(s) after the last slot`);
     return { form: "level", keys, parent, side, depth, errors };
   }
-  const list = Array.isArray(state.nodes) ? state.nodes : [];
-  for (const n of list) {
-    const id = String(n && n.id);
-    if (keys.has(id)) { errors.push(`duplicate node id "${id}"`); continue; }
+  state.nodes.forEach((n, idx) => {
+    if (!n || typeof n !== "object" || n.id == null) { errors.push(`node ${idx + 1} needs an "id"`); return; }
+    const id = String(n.id);
+    if (keys.has(id)) { errors.push(`duplicate node id "${id}"`); return; }
     keys.add(id);
     parent.set(id, n.parent == null ? null : String(n.parent));
     side.set(id, n.side);
-  }
+  });
   const sideCount = new Map();
   for (const id of keys) {
     const p = parent.get(id), sd = side.get(id);
@@ -171,19 +178,23 @@ const GRAPH_EDGE_STATES = ["tree", "relaxed", "rejected", "chosen", "back"];
 export function graphSpecErrors(graph) {
   if (!graph || typeof graph !== "object") return ['stepper kind=graph needs a spec-level "graph"'];
   const out = [];
+  if (!Array.isArray(graph.nodes)) out.push('"nodes" must be an array');
+  if (!Array.isArray(graph.edges)) out.push('"edges" must be an array');
   const nodes = Array.isArray(graph.nodes) ? graph.nodes : [];
   const edges = Array.isArray(graph.edges) ? graph.edges : [];
   if (nodes.length > 10) out.push(`${nodes.length} nodes: at most 10`);
   if (edges.length > 14) out.push(`${edges.length} edges: at most 14`);
   const ids = new Set();
-  for (const n of nodes) {
-    const id = String(n && n.id);
+  nodes.forEach((n, idx) => {
+    if (!n || typeof n !== "object" || n.id == null) { out.push(`node ${idx + 1} needs an "id"`); return; }
+    const id = String(n.id);
     if (ids.has(id)) out.push(`duplicate node id "${id}"`);
     ids.add(id);
-  }
+  });
   const seen = new Set();
-  for (const e of edges) {
-    const [u, v, w] = Array.isArray(e) ? e : [];
+  edges.forEach((e, idx) => {
+    if (!Array.isArray(e)) { out.push(`edge ${idx + 1} must be an array [from, to]`); return; }
+    const [u, v, w] = e;
     const name = `${u}-${v}`;
     let ok = true;
     for (const end of [u, v]) if (!ids.has(String(end))) { out.push(`edge ${name}: unknown node "${end}"`); ok = false; }
@@ -196,7 +207,7 @@ export function graphSpecErrors(graph) {
     if (graph.weighted) {
       if (typeof w !== "number" || !Number.isFinite(w)) out.push(`weighted graph: edge ${name} needs a number weight`);
     } else if (w !== undefined) out.push(`unweighted graph: edge ${name} has a weight`);
-  }
+  });
   const placed = (n) => n && n.x !== undefined && n.y !== undefined;
   const any = nodes.some((n) => n && (n.x !== undefined || n.y !== undefined));
   if (any) {
@@ -204,6 +215,7 @@ export function graphSpecErrors(graph) {
     else {
       const spot = new Map();
       for (const n of nodes) {
+        if (n.id == null) continue;
         const id = String(n.id);
         if (!Number.isInteger(n.x) || n.x < 0 || n.x > 4) out.push(`node "${id}": x must be an integer 0–4`);
         if (!Number.isInteger(n.y) || n.y < 0 || n.y > 3) out.push(`node "${id}": y must be an integer 0–3`);
@@ -266,7 +278,10 @@ export function gridStateErrors(state) {
   const R = cells.length;
   const width = (row) => (Array.isArray(row) ? row.length : 0);
   const C = width(cells[0]);
-  cells.forEach((row, r) => { if (r > 0 && width(row) !== C) out.push(`row ${r} has ${width(row)} cells, row 0 has ${C}`); });
+  cells.forEach((row, r) => {
+    if (!Array.isArray(row)) out.push(`row ${r} must be an array`);
+    else if (r > 0 && width(row) !== C) out.push(`row ${r} has ${width(row)} cells, row 0 has ${C}`);
+  });
   if (R > GRID_MAX || C > GRID_MAX) out.push(`${R}×${C} cells: at most ${GRID_MAX}×${GRID_MAX}`);
   if (state.rowHeads !== undefined && (!Array.isArray(state.rowHeads) || state.rowHeads.length !== R)) {
     out.push(`rowHeads has ${Array.isArray(state.rowHeads) ? state.rowHeads.length : 0} labels for ${R} rows`);
@@ -310,21 +325,31 @@ export const SPEC_CHECKS = {
   graph: (spec) => graphSpecErrors(spec && spec.graph),
 };
 
+const asObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
 export function stepperErrors(kind, spec) {
   if (!MERGING.has(kind)) return [];
-  const steps = (spec && spec.steps) || [];
+  if (!asObject(spec) || !Array.isArray(spec.steps)) return [{ step: 0, level: "error", msg: '"steps" must be an array' }];
+  const steps = spec.steps;
   const resolved = resolveSteps(kind, spec);
   const out = [];
   for (const msg of (SPEC_CHECKS[kind] ? SPEC_CHECKS[kind](spec) : [])) out.push({ step: 0, level: "error", msg });
   steps.forEach((s, i) => {
     const n = i + 1;
-    for (const k of Object.keys(s.state || {})) {
-      if (!STATE_KEYS[kind].includes(k)) {
-        out.push({ step: n, level: "error", msg: `unknown key "${k}" (${kind} keys: ${STATE_KEYS[kind].join(", ")})` });
-      }
+    const err = (msg) => out.push({ step: n, level: "error", msg });
+    if (!asObject(s)) { err("a step must be an object"); return; }
+    if (s.state !== undefined && !isPlain(s.state)) { err('"state" must be an object'); return; }
+    const patch = s.state || {};
+    for (const k of Object.keys(patch)) {
+      if (!STATE_KEYS[kind].includes(k)) err(`unknown key "${k}" (${kind} keys: ${STATE_KEYS[kind].join(", ")})`);
     }
-    for (const msg of KIND_CHECKS[kind](resolved[i], spec)) out.push({ step: n, level: "error", msg });
-    if (i > 0 && JSON.stringify(resolved[i]) === JSON.stringify(resolved[i - 1]) && s.line === steps[i - 1].line) {
+    if (patch.lists !== undefined && patch.lists !== null) {
+      if (!isPlain(patch.lists)) err('"lists" must be an object');
+      else for (const [name, v] of Object.entries(patch.lists)) if (v !== null && !Array.isArray(v)) err(`list "${name}" must be an array`);
+    }
+    for (const msg of KIND_CHECKS[kind](resolved[i], spec)) err(msg);
+    const prevStep = steps[i - 1];
+    if (i > 0 && JSON.stringify(resolved[i]) === JSON.stringify(resolved[i - 1]) && s.line === (asObject(prevStep) ? prevStep.line : undefined)) {
       out.push({ step: n, level: "warn", msg: `no visible change from step ${i}` });
     }
   });
