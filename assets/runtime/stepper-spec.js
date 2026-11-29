@@ -237,12 +237,12 @@ export function graphStateErrors(state, spec) {
   for (const [id, st] of Object.entries(state.nodes || {})) {
     if (!ids.has(id)) { out.push(`node "${id}" in nodes is not a node`); continue; }
     if (st && st.state !== undefined && !GRAPH_NODE_STATES.includes(st.state)) {
-      out.push(`node state "${id}" must be ${GRAPH_NODE_STATES.join("|")}`);
+      out.push(`node state "${id}" must be ${GRAPH_NODE_STATES.join("|")} (got ${JSON.stringify(st.state)})`);
     }
   }
   for (const [key, st] of Object.entries(state.edges || {})) {
     if (edgeKey(graph, key) === null) { out.push(`edge "${key}" is not an edge`); continue; }
-    if (!GRAPH_EDGE_STATES.includes(st)) out.push(`edge state "${key}" must be ${GRAPH_EDGE_STATES.join("|")}`);
+    if (!GRAPH_EDGE_STATES.includes(st)) out.push(`edge state "${key}" must be ${GRAPH_EDGE_STATES.join("|")} (got ${JSON.stringify(st)})`);
   }
   for (const field of ["mark", "active"]) {
     for (const id of asList(state[field])) if (!ids.has(String(id))) out.push(`node "${id}" in ${field} is not a node`);

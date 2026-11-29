@@ -50,9 +50,9 @@ describe("edgeKey and graphStateErrors", () => {
     const spec = { graph: G() };
     expect(graphStateErrors({ nodes: { Z: { state: "idle" } } }, spec)).toEqual(['node "Z" in nodes is not a node']);
     expect(graphStateErrors({ mark: ["Q"], active: "R" }, spec)).toEqual(['node "Q" in mark is not a node', 'node "R" in active is not a node']);
-    expect(graphStateErrors({ nodes: { A: { state: "red" } } }, spec)).toEqual(['node state "A" must be idle|frontier|current|done|white|grey|black']);
+    expect(graphStateErrors({ nodes: { A: { state: "red" } } }, spec)).toEqual(['node state "A" must be idle|frontier|current|done|white|grey|black (got "red")']);
     expect(graphStateErrors({ nodes: { A: { badge: "3" } } }, spec)).toEqual([]);
-    expect(graphStateErrors({ edges: { "A-B": "wat" } }, spec)).toEqual(['edge state "A-B" must be tree|relaxed|rejected|chosen|back']);
+    expect(graphStateErrors({ edges: { "A-B": "wat" } }, spec)).toEqual(['edge state "A-B" must be tree|relaxed|rejected|chosen|back (got "wat")']);
   });
   it("does not throw without a graph", () => {
     expect(graphStateErrors({ nodes: { A: {} } }, {})).toEqual([]);
@@ -63,7 +63,7 @@ describe("edgeKey and graphStateErrors", () => {
     const errs = stepperErrors("graph", spec);
     expect(errs.filter((e) => e.msg.includes("needs a spec-level"))).toEqual([{ step: 0, level: "error", msg: 'stepper kind=graph needs a spec-level "graph"' }]);
     const ok = stepperErrors("graph", { graph: G(), steps: [{ state: { nodes: { A: { state: "bad" } } } }] });
-    expect(ok).toEqual([{ step: 1, level: "error", msg: 'node state "A" must be idle|frontier|current|done|white|grey|black' }]);
+    expect(ok).toEqual([{ step: 1, level: "error", msg: 'node state "A" must be idle|frontier|current|done|white|grey|black (got "bad")' }]);
   });
 });
 

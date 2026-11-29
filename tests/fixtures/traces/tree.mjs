@@ -3,42 +3,7 @@
 // removes, `mark`/`active` restated every step). Run: node tests/fixtures/traces/tree.mjs
 // and paste each printed ```json fence into the matching stepper of fx2-tree.md.
 
-const isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const ONE_STEP = ["mark", "active"];
-
-// What changed from a (full) to b (full): plain objects recurse, arrays/scalars replace, null removes.
-function diff(a, b) {
-  const out = {};
-  for (const k of Object.keys(a)) if (!(k in b)) out[k] = null;
-  for (const [k, v] of Object.entries(b)) {
-    if (isPlain(v) && isPlain(a[k])) {
-      const d = diff(a[k], v);
-      if (Object.keys(d).length) out[k] = d;
-    } else if (JSON.stringify(v) !== JSON.stringify(a[k])) out[k] = v;
-  }
-  return out;
-}
-
-function toSteps(snaps) {
-  let prev = {};
-  return snaps.map(({ label, line, note, state }) => {
-    const carried = Object.fromEntries(Object.entries(state).filter(([k]) => !ONE_STEP.includes(k)));
-    const d = diff(prev, carried);
-    for (const k of ONE_STEP) if (state[k] !== undefined) d[k] = state[k];
-    prev = carried;
-    const step = { label, line };
-    if (note) step.note = note;
-    step.state = d;
-    return step;
-  });
-}
-
-const clone = (v) => JSON.parse(JSON.stringify(v));
-
-function recorder() {
-  const snaps = [];
-  return { snaps, snap: (label, line, state, note) => snaps.push({ label, line, note, state: clone(state) }) };
-}
+import { toSteps, recorder, fence } from "./steps.mjs";
 
 // A TreeNode tree from LeetCode level order; each node remembers its index in `level` as `key`.
 function fromLevel(level) {
@@ -351,12 +316,6 @@ export const TRACES = {
   "06 union-find": unionFind(),
   "07 fib memo": fibMemo(),
 };
-
-// One step per line, so the pasted fence stays readable.
-export function fence(spec) {
-  const steps = spec.steps.map((s) => "    " + JSON.stringify(s)).join(",\n");
-  return "```json\n{ \"code\": " + JSON.stringify(spec.code) + ",\n  \"steps\": [\n" + steps + "\n  ] }\n```";
-}
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   for (const [name, spec] of Object.entries(TRACES)) console.log(`// #${name} (${spec.steps.length} steps)\n${fence(spec)}\n`);

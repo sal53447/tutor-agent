@@ -154,6 +154,7 @@ Each step shows exactly one visible change. Use 6–12 steps; for steppers longe
 | `queue` | `stack`, `pending`, `micro`, `macro`, `output` (string lists) | stack/queue operations, the call stack of recursion |
 | `timeline` | `lanes` `[{name, items:[{label, state: idle\|active\|done}]}]` | phases: divide → conquer → combine |
 | `tree` | `level` (LeetCode level order, `null` = missing child; key = index) **or** `nodes` `[{id, label, parent?, side?: "L"\|"R"}]` (key = id; no `parent` = a root, several = a forest), `showArray` (level form: the array under the tree), `visited` `[keys]`, `style` `{key: "pruned"\|"end"\|"ghost"}`, `badge` `{key: text}`, `pointers` `{name: key}`, `lists` `{name: [items]}` and `vars` (side panel), `mark` `[keys]`, `active` key | heaps, BSTs, tree recursion (heights, traversals), tries, union-find forests, memoised call trees |
+| `graph` | structure once at spec level (below); per step `nodes` `{id: {state?, badge?}}` (state `idle`\|`frontier`\|`current`\|`done`, or `white`\|`grey`\|`black`), `edges` `{"u-v": tree\|relaxed\|rejected\|chosen\|back}`, `lists` and `vars` (side panel: `queue`, `stack`, `heap` as `"A:3"`, `order`), `mark` `[ids]`, `active` id | BFS/DFS, shortest paths, topological sort, components, MST |
 
 `tree` carries state over: each step lists only what changed. Objects (`badge`, `style`, `pointers`, `lists`, `vars`) merge key by key, arrays (`level`, `nodes`, `visited`, a list) replace whole, and `null` removes a key (`"pointers": { "p": null }`). `mark`, `active` and `deps` last one step, so restate them. A tree has at most 15 nodes and 4 levels in every step; more is a build error, as are an unknown state key and a key in `mark`/`badge`/`pointers`/… that is not a node. A step that changes nothing visible (same state, same `line`) is a warning.
 ````markdown
@@ -163,6 +164,21 @@ Each step shows exactly one visible change. Use 6–12 steps; for steppers longe
     { "label": "A min-heap", "line": 1, "state": { "level": [3, 5, 4, 9, 8, 7], "showArray": true } },
     { "label": "Append at the end", "line": 3, "state": { "level": [3, 5, 4, 9, 8, 7, 2], "pointers": { "i": 6 }, "mark": [6] } },
     { "label": "Compare with parent", "line": 6, "state": { "pointers": { "p": 2 }, "mark": [6, 2] } }
+  ] }
+```
+:::
+````
+
+`graph` puts the structure next to `steps`, once: `"graph": { "directed": bool, "weighted": bool, "nodes": [{ "id", "label", "x"?, "y"? }], "edges": [[from, to, w?]] }`. `x` is 0–4 and `y` is 0–3 on a coarse grid; give every node `x`/`y` or none (then the nodes sit on a circle). At most 10 nodes and 14 edges; no self-loops or duplicate edges; `w` on every edge exactly when `weighted`. Both `u→v` and `v→u` in a directed graph draw as two curves. Per step it carries over like `tree`: `nodes` merges per node, so `{ "A": { "badge": "3" } }` keeps A's state. `white`, `grey` and `black` (the CLRS colours) draw as `idle`, `frontier` and `done`. In an undirected graph `"u-v"` and `"v-u"` name the same edge. Edge states: `tree` (thick), `relaxed` (dashed, a tentative improvement), `rejected` (faded dots: checked and not used, or removed), `chosen` (thick green: the answer), `back` (long dash: closes a cycle). A node, edge or `mark`/`active` id that is not in `graph` is a build error.
+````markdown
+::: stepper #04 kind=graph title="Dijkstra"
+```json
+{ "graph": { "directed": true, "weighted": true,
+    "nodes": [{ "id": "S", "label": "S", "x": 0, "y": 1 }, { "id": "A", "label": "A", "x": 2, "y": 0 }, { "id": "B", "label": "B", "x": 2, "y": 2 }],
+    "edges": [["S", "A", 4], ["S", "B", 1], ["B", "A", 2]] },
+  "steps": [
+    { "label": "Start", "line": 3, "state": { "nodes": { "S": { "state": "frontier", "badge": "0" }, "A": { "badge": "∞" }, "B": { "badge": "∞" } }, "lists": { "heap": ["S:0"] } } },
+    { "label": "Settle S = 0", "line": 11, "state": { "nodes": { "S": { "state": "current" }, "A": { "state": "frontier", "badge": "4" }, "B": { "state": "frontier", "badge": "1" } }, "edges": { "S-A": "relaxed", "S-B": "relaxed" }, "lists": { "heap": ["B:1", "A:4"] } } }
   ] }
 ```
 :::
