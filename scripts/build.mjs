@@ -17,6 +17,7 @@ import YAML from "yaml";
 import katex from "katex";
 import { esc, escAttr, jsonScript } from "./lib/escape.mjs";
 import { writePortal, renderNav, renderCrumbs } from "./portal.mjs";
+import { STEPPER_KINDS, stepperErrors } from "../assets/runtime/stepper-spec.js";
 import { plotSpecErrors, compilePlot, plotEvalErrors } from "../assets/runtime/plot-spec.js";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -213,8 +214,14 @@ function renderBlockBody(b, lessonId, pos = { n: 1, k: 1 }) {
         break;
       }
       case "stepper": {
-        attrs["data-kind"] = b.attrs.kind || "queue";
-        inner = tag + prose + script(json(one("json", true)));
+        const kind = b.attrs.kind || "queue";
+        if (!STEPPER_KINDS.includes(kind)) fail(`kind must be one of ${STEPPER_KINDS.join("|")}`);
+        attrs["data-kind"] = kind;
+        const spec = json(one("json", true));
+        let bad;
+        try { bad = stepperErrors(kind, spec).find(e => e.level === "error"); } catch (e) { fail(`invalid spec: ${e.message}`); }
+        if (bad) fail(`${bad.step ? `step ${bad.step}` : "spec"}: ${bad.msg}`);
+        inner = tag + prose + script(spec);
         break;
       }
       case "playground": {

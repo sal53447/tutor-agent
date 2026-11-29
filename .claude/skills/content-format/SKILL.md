@@ -145,14 +145,61 @@ Optional intro sentence.
 ```
 :::
 ````
-Each step shows exactly one visible change. Use 6–12 steps. The first step is the initial state and the last is the settled one. Keep `label` to 5 words or fewer. Use `note` for *why*. `line` highlights a line of `code`, which is optional but preferred and should be 12 lines or fewer.
+Each step shows exactly one visible change. Use 6–12 steps; for steppers longer than ~8 steps, generate the steps by running the algorithm in a small script and paste its JSON (see `tests/fixtures/traces/`). The first step is the initial state and the last is the settled one. Keep `label` to 5 words or fewer. Use `note` for *why*. `line` highlights a line of `code`, which is optional but preferred and should be 12 lines or fewer.
 
 | `kind=` | `state` | use for |
 |---|---|---|
-| `array` | `cells` (values), `pointers` `{name: index}` (index `cells.length` = past-the-end slot, for an exclusive `hi`), `window` `[first, last]` inclusive (cells outside are dimmed; `[4, 3]` = empty; for half-open `[lo, hi)` write `[lo, hi - 1]`), `mark` `[indices]` (highlighted), `vars` `{name: value}` | binary search, two pointers, sliding window, sorting passes, prefix sums |
+| `array` | `cells` (values, ≤ 10 cells), `pointers` `{name: index}` (index `cells.length` = past-the-end slot, for an exclusive `hi`), `window` `[first, last]` inclusive (cells outside are dimmed; `[4, 3]` = empty; for half-open `[lo, hi)` write `[lo, hi - 1]`), `mark` `[indices]` (highlighted), `vars` `{name: value}` | binary search, two pointers, sliding window, sorting passes, prefix sums |
 | `chain` | `nodes` `[{id,label,fields[]}]`, `edges` `[[from,to,label]]`, `active` `[ids]` | linked lists, hash buckets, small trees, call trees of recursion |
 | `queue` | `stack`, `pending`, `micro`, `macro`, `output` (string lists) | stack/queue operations, the call stack of recursion |
 | `timeline` | `lanes` `[{name, items:[{label, state: idle\|active\|done}]}]` | phases: divide → conquer → combine |
+| `tree` | `level` (LeetCode level order, `null` = missing child; key = index) **or** `nodes` `[{id, label, parent?, side?: "L"\|"R"}]` (key = id; no `parent` = a root, several = a forest), `showArray` (level form: the array under the tree), `visited` `[keys]`, `style` `{key: "pruned"\|"end"\|"ghost"}`, `badge` `{key: text}`, `pointers` `{name: key}`, `lists` `{name: [items]}` and `vars` (side panel), `mark` `[keys]`, `active` key | heaps, BSTs, tree recursion (heights, traversals), tries, union-find forests, memoised call trees |
+| `graph` | structure once at spec level (below); per step `nodes` `{id: {state?, badge?}}` (state `idle`\|`frontier`\|`current`\|`done`, or `white`\|`grey`\|`black`), `edges` `{"u-v": tree\|relaxed\|rejected\|chosen\|back}`, `lists` and `vars` (side panel: `queue`, `stack`, `heap` as `"A:3"`, `order`), `mark` `[ids]`, `active` id | BFS/DFS, shortest paths, topological sort, components, MST |
+| `grid` | `cells` (rows of values, rectangular, ≤ 7×7; `""` = not filled yet), `rowHeads`/`colHeads` (labels; `ε` for the empty prefix), `visited` `[[r,c]]` (shaded), `path` `[[r,c]]` (a line through cell centres), `style` `{"r,c": "pruned"\|"ghost"}`, `rowPtr`/`colPtr` `{name: index}` (pointers on the heads; the row band widens for longer names, so keep them short: 7×7 only fits one-character row names), `lists` and `vars` (side panel), `mark` `[[r,c]]` (hatched), `active` `[r,c]`, `deps` `[[r,c]]` (arrows into `active`) | DP tables (LCS, edit distance, knapsack), grid BFS, flood fill, backtracking boards (N-queens, word search) |
+
+`tree` carries state over: each step lists only what changed. Objects (`badge`, `style`, `pointers`, `lists`, `vars`) merge key by key, arrays (`level`, `nodes`, `visited`, a list) replace whole, and `null` removes a key (`"pointers": { "p": null }`). `mark`, `active` and `deps` last one step, so restate them. A tree has at most 15 nodes and 4 levels in every step; more is a build error, as are an unknown state key and a key in `mark`/`badge`/`pointers`/… that is not a node. A step that changes nothing visible (same state, same `line`) is a warning. A step with no `state` means no change (tree, graph and grid), and every entry of `lists` must be an array.
+Example (excerpt: a real stepper has 6–12 steps):
+````markdown
+::: stepper #03 kind=tree title="Heap push"
+```json
+{ "steps": [
+    { "label": "A min-heap", "line": 1, "state": { "level": [3, 5, 4, 9, 8, 7], "showArray": true } },
+    { "label": "Append at the end", "line": 3, "state": { "level": [3, 5, 4, 9, 8, 7, 2], "pointers": { "i": 6 }, "mark": [6] } },
+    { "label": "Compare with parent", "line": 6, "state": { "pointers": { "p": 2 }, "mark": [6, 2] } }
+  ] }
+```
+:::
+````
+
+`graph` puts the structure next to `steps`, once: `"graph": { "directed": bool, "weighted": bool, "nodes": [{ "id", "label", "x"?, "y"? }], "edges": [[from, to, w?]] }`. `x` is 0–4 and `y` is 0–3 on a coarse grid; give every node `x`/`y` or none (then the nodes sit on a circle). At most 10 nodes and 14 edges; no self-loops or duplicate edges; `w` on every edge exactly when `weighted`. Both `u→v` and `v→u` in a directed graph draw as two curves. Per step it carries over like `tree`: `nodes` merges per node, so `{ "A": { "badge": "3" } }` keeps A's state. `white`, `grey` and `black` (the CLRS colours) draw as `idle`, `frontier` and `done`. In an undirected graph `"u-v"` and `"v-u"` name the same edge. Edge states: `tree` (thick), `relaxed` (dashed, a tentative improvement), `rejected` (faded dots: checked and not used, or removed), `chosen` (thick green: the answer), `back` (long dash: closes a cycle). A node, edge or `mark`/`active` id that is not in `graph` is a build error.
+Example (excerpt: a real stepper has 6–12 steps):
+````markdown
+::: stepper #04 kind=graph title="Dijkstra"
+```json
+{ "graph": { "directed": true, "weighted": true,
+    "nodes": [{ "id": "S", "label": "S", "x": 0, "y": 1 }, { "id": "A", "label": "A", "x": 2, "y": 0 }, { "id": "B", "label": "B", "x": 2, "y": 2 }],
+    "edges": [["S", "A", 4], ["S", "B", 1], ["B", "A", 2]] },
+  "steps": [
+    { "label": "Start", "line": 3, "state": { "nodes": { "S": { "state": "frontier", "badge": "0" }, "A": { "badge": "∞" }, "B": { "badge": "∞" } }, "lists": { "heap": ["S:0"] } } },
+    { "label": "Settle S = 0", "line": 11, "state": { "nodes": { "S": { "state": "current" }, "A": { "state": "frontier", "badge": "4" }, "B": { "state": "frontier", "badge": "1" } }, "edges": { "S-A": "relaxed", "S-B": "relaxed" }, "lists": { "heap": ["B:1", "A:4"] } } }
+  ] }
+```
+:::
+````
+
+`grid` carries over like `tree`. `active` is the cell being computed, `deps` the cells its value comes from (drawn as arrows into it; `deps` needs `active`), `mark` cells being compared or attacked; all three last one step. Cell states: `visited` (shaded, outlined), `mark` (hatched), `active` (thick outline), `pruned` (dashed and faded: tried and taken back), `ghost` (dashed, dim label: empty or unused). A changed value pops. A grid may fill one row per step once the first 2–3 cells have shown the pattern one cell at a time; the no-change warning still applies. Cells, heads and every `[r,c]`, `style` key and pointer must fit the grid, or the build fails.
+Example (excerpt: a real stepper has 6–12 steps):
+````markdown
+::: stepper #05 kind=grid title="LCS table"
+```json
+{ "steps": [
+    { "label": "Empty prefixes", "line": 3, "state": { "cells": [[0, 0, 0], [0, "", ""], [0, "", ""]], "rowHeads": ["ε", "A", "B"], "colHeads": ["ε", "B", "A"] } },
+    { "label": "dp[1][1]: A ≠ B", "line": 8, "state": { "cells": [[0, 0, 0], [0, 0, ""], [0, "", ""]], "rowPtr": { "i": 1 }, "colPtr": { "j": 1 }, "active": [1, 1], "deps": [[0, 1], [1, 0]] } },
+    { "label": "dp[1][2]: A = A", "line": 7, "state": { "cells": [[0, 0, 0], [0, 0, 1], [0, "", ""]], "colPtr": { "j": 2 }, "active": [1, 2], "deps": [[0, 1]] } }
+  ] }
+```
+:::
+````
 
 ### playground: runnable, editable code
 ````markdown

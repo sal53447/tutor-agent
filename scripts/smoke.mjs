@@ -278,6 +278,47 @@ async function checkPlots(page, where) {
 // plot tick labels ≥ 11px, the long display formula scrolls inside its own box.
 const { buildFixtures } = await import(pathToFileURL(path.join(root, "scripts", "build.mjs")));
 const { readdir } = await import("node:fs/promises");
+// Walk every stepper to its last step; at each step fail on NaN/undefined in any SVG attribute of the stage.
+// Text content is not checked. Returns the stepper count.
+// With opts.minLabel, also fail when a non-empty .st-svg text is shorter than that many px after the last step.
+async function walkSteppers(page, where, opts = {}) {
+  const sel = 'section.block[data-block="stepper"]';
+  const inDom = await page.locator(sel).count();
+  try {
+    await page.waitForFunction(sel => [...document.querySelectorAll(sel)].every(b => b.querySelector(".st-stage svg, .widget-error")), sel, { timeout: 8000 });
+  } catch { fail(where, "steppers did not mount within 8s (no .st-stage svg or .widget-error)"); return 0; }
+  for (const e of await page.locator(`${sel} .widget-error`).allTextContents()) fail(where, "widget error: " + e);
+  const steppers = await page.locator(sel).all();
+  if (steppers.length < inDom) fail(where, `${inDom} stepper blocks in the page, walked ${steppers.length}`);
+  for (const st of steppers) {
+    const sid = await st.getAttribute("id");
+    const next = st.locator("button.btn.primary", { hasText: "Next step" });
+    const bad = () => st.evaluate(el => {
+      const out = [];
+      for (const svg of el.querySelectorAll(".st-stage svg")) for (const n of [svg, ...svg.querySelectorAll("*")])
+        for (const a of n.attributes) if (/NaN|undefined/.test(a.value)) out.push(`<${n.tagName.toLowerCase()} ${a.name}="${a.value}">`);
+      return out;
+    });
+    let guard = 0, step = 0;
+    for (;;) {
+      const b = await bad();
+      if (b.length) fail(where, `stepper #${sid} step ${step}: bad SVG attribute ${b.slice(0, 3).join(" ")}`);
+      let off;
+      try { off = await next.isDisabled({ timeout: 3000 }); }
+      catch { fail(where, `stepper #${sid} step ${step}: no "Next step" button`); break; }
+      if (off || guard++ >= 60) break;
+      await next.click();
+      step++;
+    }
+    if (!(await st.evaluate(el => el.classList.contains("done")))) fail(where, `stepper #${sid} never reached the last step`);
+    if (opts.minLabel) {
+      const tiny = await st.locator(".st-svg text").evaluateAll((els, min) => els.filter(e => e.textContent.trim() && e.getBoundingClientRect().height < min).length, opts.minLabel);
+      if (tiny) fail(where, `stepper #${sid}: ${tiny} stepper labels render under ${opts.minLabel}px tall`);
+    }
+  }
+  return steppers.length;
+}
+
 let fixtureIds = [];
 try {
   const fx = await buildFixtures();
@@ -292,8 +333,9 @@ for (const id of fixtureIds) {
     await page.waitForFunction(() => [...document.querySelectorAll('section.block[data-block="plot"]')].every(b => b.querySelector(".plot-board svg, .widget-error")));
     for (const b of await page.locator(".widget-error").allTextContents()) fail(id, "widget error: " + b);
     const katex = await page.locator(".katex").count(), display = await page.locator(".math-display .katex").count();
-    if (katex < 1 || display < 1) fail(id, `math: ${katex} .katex, ${display} .math-display .katex (want ≥ 1 each)`);
-    else {
+    const wantsMath = await page.locator('link[href="/assets/vendor/katex/katex.min.css"], .math-display').count();
+    if (wantsMath && (katex < 1 || display < 1)) fail(id, `math: ${katex} .katex, ${display} .math-display .katex (want ≥ 1 each)`);
+    else if (wantsMath) {
       const font = await page.locator(".katex").first().evaluate(el => getComputedStyle(el).fontFamily);
       if (!font.includes("KaTeX_Main")) fail(id, `math: .katex font-family is "${font}", KaTeX stylesheet not loaded`);
     }
@@ -314,6 +356,8 @@ for (const id of fixtureIds) {
       }
     }
     if (katex) summary.push("math");
+    const nSteppers = await walkSteppers(page, id);
+    if (nSteppers) summary.push(`${nSteppers} stepper${nSteppers === 1 ? "" : "s"}`);
     console.log(`${id} ok${summary.length ? " — " + summary.join(", ") : ""}`);
   });
 }
@@ -327,6 +371,8 @@ if (fixtureIds.length) {
       if (w > 390) fail(id + " [390px]", `scrollWidth ${w} > 390`);
       const small = await page.locator(".plot-board .JXGtext").evaluateAll(els => els.map(e => parseFloat(getComputedStyle(e).fontSize)).filter(px => !(px >= 11)));
       if (small.length) fail(id + " [390px]", `${small.length} plot tick labels under 11px (${small.slice(0, 3).join(", ")})`);
+      for (const b of await page.locator(".widget-error").allTextContents()) fail(id + " [390px]", "widget error: " + b);
+      await walkSteppers(page, id + " [390px]", { minLabel: 9 });
       const scrolls = await page.locator(".math-display").evaluateAll(els => els.some(e => e.scrollWidth > e.clientWidth));
       if (await page.locator(".math-display").count() && !scrolls) fail(id + " [390px]", "no .math-display scrolls sideways (the long formula should)");
     });
@@ -440,13 +486,7 @@ for (const l of lessons) {
       }
       summary.push(kind);
     }
-    for (const st of await page.locator('section.block[data-block="stepper"]').all()) {
-      const next = st.locator("button", { hasText: "Next" });
-      let guard = 0;
-      while (!(await next.isDisabled()) && guard++ < 60) await next.click();
-      if (!(await st.evaluate(el => el.classList.contains("done")))) fail(l.id, `stepper #${await st.getAttribute("id")} never reached the last step`);
-      summary.push("stepper");
-    }
+    for (let n = await walkSteppers(page, l.id); n > 0; n--) summary.push("stepper");
     for (const rc of await page.locator('section.block[data-block="recall"]').all()) {
       await rc.locator("button", { hasText: "Show answer" }).click();
       await rc.locator("button", { hasText: "Good" }).click();

@@ -8,7 +8,7 @@ New widget or kind → follow the six-step checklist in `../SKILL.md`.
 
 `build.mjs` renders `<div class="block-label"><span class="block-label-text">Block N · name</span><span class="block-chips"></span></div>` as the first child of every non-concept block. Widgets add chips to `.block-chips` (via `blockChips(block)`): exercise `kind` and status ("Not yet" | "✗ N tries" | "✓ Passed"), playground "Runs in the page", and "express (simulated)" in express mode. Widgets never create their own label row.
 
-## stepper (`widgets/stepper.js`)
+## stepper (`widgets/stepper/`)
 
 ```json
 { "code": "optional source shown above the stage", "steps": [ { "label": "…", "note": "html", "line": 2, "state": { … } } ] }
@@ -65,7 +65,7 @@ Nodes lay out top-to-bottom, wrapping into a new column after 4. Vary `active` p
 
 ```json
 "state": {
-  "cells":    [2, 5, 8, 12, 16, 23, 38],     // values, any JSON scalar; ≤ ~14 fit comfortably
+  "cells":    [2, 5, 8, 12, 16, 23, 38],     // values, any JSON scalar; ≤ 10 stay readable on a phone
   "pointers": { "lo": 0, "mid": 3, "hi": 7 }, // named indices above the cells; same index → stacked; index = cells.length draws a dashed past-the-end slot
   "window":   [0, 6],                         // inclusive; cells outside are dimmed (default: all); hi < lo (e.g. [4, 3]) = empty
   "mark":     [5],                            // highlighted indices (found, swapped, current)
@@ -74,6 +74,71 @@ Nodes lay out top-to-bottom, wrapping into a new column after 4. Vary `active` p
 ```
 
 A cell whose value changed vs the previous step pops; so does a pointer that moved.
+
+### Carry-over (kinds `tree`, `graph`, `grid`)
+
+For these kinds (`MERGING` in `runtime/stepper-spec.js`) a step's `state` lists only what changed. `resolveSteps` merges it onto the previous resolved state: plain objects merge key by key, recursively; arrays and scalars replace; `null` removes a key at any depth. `mark`, `active` and `deps` last one step and are never carried. The older kinds above get each step's `state` as written. Unknown state keys are build errors; a step whose resolved state and `line` equal the previous step's is a warning.
+
+### kind=tree — binary trees, heaps, BSTs, tries, forests, recursion trees
+
+```json
+"state": {
+  "level":     [3, 5, 4, 9, 8, 7, 2],        // LeetCode level order (null = missing child); key = index in this array
+  "nodes":     [{ "id": "5", "label": 5 }, { "id": "3", "label": 3, "parent": "5", "side": "L" }],  // or this form; key = id
+  "showArray": true,                          // level form only: the backing array as a strip under the tree
+  "visited":   ["3"],                         // tinted fill + thicker outline
+  "style":     { "7": "pruned" },             // pruned | end (double ring) | ghost (dashed, faded)
+  "badge":     { "3": "2" },                  // small text lower right of the node
+  "pointers":  { "i": 6 },                    // labels upper right of the node (and over the strip cell), stacking
+  "lists":     { "stack": ["fib(4)"] },       // side panel: one chip row per list ("empty" when [])
+  "vars":      { "x": 2 },                    // side panel: one k = v line
+  "mark":      [6],                           // one step: filled accent
+  "active":    "6"                            // one step: heavy outline
+}
+```
+
+Exactly one of `level` / `nodes`. In the `nodes` form a node without `parent` is a root (several roots = a forest, side by side in list order); children draw in list order; a node with any `side` child lays out binary in in-order columns. Caps: ≤ 15 nodes, ≤ 4 levels per step. `treeStateErrors` also checks leftover `level` values, unique ids, known parents, no cycles, one child per side, `showArray` only with `level`, and that every key in `mark`, `active`, `visited`, `style`, `badge`, `pointers` exists.
+
+Layout (`layoutTree`): level form uses heap positions, sized for the deepest step; nodes form is laid out once per run of steps whose parent links stay consistent, so an insert doesn't move other nodes and a re-parent (rotation, union) starts a new layout. Trees wider than 6 columns get narrower columns so their text stays ≥ 9 px at 390 px; a `nodes` forest with many more leaves than that can still shrink below it. The strip wraps at 8 cells of 32 px. Fixture: `tests/fixtures/pages/fx2-tree.md`.
+
+### kind=graph — BFS/DFS, shortest paths, topological sort, components, MST
+
+The structure is given once, next to `steps`, in a spec-level `graph` (checked once, reported at step 0 by `graphSpecErrors`):
+
+```json
+{ "graph": { "directed": true, "weighted": true,
+    "nodes": [{ "id": "S", "label": "S", "x": 0, "y": 1 }],     // x 0–4, y 0–3 on a coarse grid; every node or none (then a circle, first node on top)
+    "edges": [["S", "A", 4]] },                                  // [from, to, w?]; w exactly when weighted
+  "steps": [{ "state": {
+    "nodes": { "S": { "state": "frontier", "badge": "0" } },     // state: idle | frontier | current | done (white | grey | black alias idle | frontier | done)
+    "edges": { "S-A": "relaxed" },                               // tree | relaxed | rejected | chosen | back; undirected: "A-S" names the same edge
+    "lists": { "heap": ["S:0"] }, "vars": { "d": 0 },            // side panel
+    "mark": ["A"], "active": "S"                                 // one step
+  } }] }
+```
+
+Caps: ≤ 10 nodes, ≤ 14 edges; no self-loops or duplicate edges; unique node ids. `graphStateErrors` checks every node, edge, `mark` and `active` id against `spec.graph`, the state names, and two names for one undirected edge. Looks (never colour alone): frontier = dashed accent outline, current = filled accent, done = green fill plus a second ring, `mark` = dotted outer ring, `active` = heavy ink outline; edges differ by width and dash (tree thick, relaxed dashed, rejected dotted and faded, chosen thick green, back long dash). `badge` sits upper right of the node. A node whose state or badge changed pops (never on step 0). The viewBox is cropped to the rows in use; a directed pair `u→v`, `v→u` draws as two curves; weights are chips drawn after all edges. Layout: `layoutGraph`, `clipToRim`. Fixture: `tests/fixtures/pages/fx3-graph.md`.
+
+### kind=grid — DP tables, grid BFS, flood fill, backtracking boards
+
+```json
+"state": {
+  "cells":    [[0, 0, 0], [0, "", ""]],      // rows of values, rectangular, ≤ 7×7; "" = not filled yet
+  "rowHeads": ["ε", "A"], "colHeads": ["ε", "B", "A"],   // head bands, one label per row / column
+  "visited":  [[0, 0]],                      // shaded + outlined
+  "path":     [[0, 0], [1, 1]],              // a line through cell centres
+  "style":    { "1,2": "pruned" },           // "r,c": pruned (dashed, faded) | ghost (dashed, dim label)
+  "rowPtr":   { "i": 1 }, "colPtr": { "j": 2 },   // pointers outside the heads; names on one index share a label ("i,j")
+  "lists":    { "queue": ["0,0"] }, "vars": { "best": 3 },  // side panel
+  "mark":     [[0, 1]],                      // one step: hatched overlay
+  "active":   [1, 2],                        // one step: heavy outline
+  "deps":     [[0, 1], [1, 1]]               // one step: arrows into `active` (needs `active`)
+}
+```
+
+Looks: visited = shaded and outlined, mark = hatch, active = 3 px outline, dep = dashed outline, pruned = dashed and faded, ghost = dashed with a dim italic label. A changed value pops (never on step 0). Cells are 42 px; head bands are 28 px; the row-pointer band grows with the longest joined label over all steps (about 7.2 px per char plus 8 px, min 16) and the column-pointer band is 16 px, all sized once so the drawing never changes size. 7×7 with one-char heads and both pointer bands is 354 px wide (the 358 px stage at 390 px); longer pointer names widen it. `gridStateErrors` checks rows are arrays, rectangular, ≤ 7×7, head counts, and that `active`, `mark`, `deps`, `visited`, `path`, `style` keys and pointers fall inside the grid. Layout: `layoutGrid`. Fixture: `tests/fixtures/pages/fx4-grid.md`.
+
+A step without `state` means "no change" for all three merging kinds. Every list in `lists` must be an array.
 
 ## diagram (`widgets/diagram.js`)
 
