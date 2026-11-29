@@ -217,6 +217,16 @@ Keep `hi` exclusive: the answer is always in `[lo, hi]`.
 - The unlabelled ```` ```js ```` fence is the starter. It must **fail** the tests.
 - ```` ```js solution ```` is the whole starter with the fix applied, and it must **pass** the tests.
 - Tests are appended after the learner's code, so they see every top-level name. Available: `test(name, fn)`, `assert(cond, msg)`, `assert.equal(a, b)` (deep), `assert.notEqual`, `assert.throws(fn)`, `assert.rejects(p)`.
+- `capped(base, { reads, writes })` wraps an array so every whole-number index read (and write, when `writes` is given) is counted; the access past a cap throws `over the read budget (C)` / `over the write budget (C)`. `capped.count(a)` returns `{ reads, writes }`. Spread, `slice`, `Array.from` and iteration read through it, so copying the input costs n reads. Always give a cap (`capped(base)` throws). Keep an assert on `capped.count` after the call, because learner code may catch the throw:
+  ```js
+  test("at most 4 reads per element on a big input", () => {
+    const n = 2000;
+    const base = Array.from({ length: n }, (_, i) => i * 2);
+    const nums = capped(base, { reads: 8000 });
+    assert.equal(twoSum(nums, (n - 2) * 2 + (n - 1) * 2), [n - 2, n - 1]);
+    assert(capped.count(nums).reads <= 8000, "read " + capped.count(nums).reads + " elements, expected <= 8000");
+  });
+  ```
 - Add one ```` ```hint ```` fence per hint, in order, from a nudge to almost the answer. `explain` is optional.
 - For performance claims, test the *count* (instrument a counter), not wall-clock time.
 
@@ -313,10 +323,10 @@ Self-check before you report. These are the mistakes reviews actually catch:
 - Every stepper step follows from the code and the previous state: no assignment happens only in a note, and `line` points at the line that caused the change.
 - Every edit a playground suggests actually changes the output. Run it to confirm.
 - When a concept explains why something fails, it gives the general mechanism, not one special case.
-- Tests reject *every* wrong approach, not just the starter's. Spying on one built-in (`includes`) lets `findIndex` or a hand loop through. Count element reads through a `Proxy` over the input instead. **Prove every counted cap** (any test capping the reads, writes or steps of the learner's solution, e.g. a `Proxy` or `valueOf` counter; not tests that check which built-in was called, nor a find-the-bug `__ai` hang guard):
+- Tests reject *every* wrong approach, not just the starter's. Spying on one built-in (`includes`) lets `findIndex` or a hand loop through. Cap element reads with `capped()` instead. **Prove every counted cap** (any test capping the reads, writes or steps of the learner's solution, e.g. a `Proxy` or `valueOf` counter; not tests that check which built-in was called, nor a find-the-bug `__ai` hang guard):
   - Three wrong solutions must each **fail on the cap**: **brute force** (a linear scan where binary search is asked), **copy then brute force** (spread, `slice` or `Array.from` the input, then scan the copy), **correct but wasteful** (the right answer over budget, e.g. reading `a[mid]` twice per step).
   - The reference and one other correct solution must pass (next item).
-  - Copying must be counted: count reads on the original, or charge method/iterator access as `d2b-04` does (`reads += 100000` on function/symbol keys). A `valueOf` or post-reset counter can be dodged by copying first.
+  - Copying must be counted: `capped()` already charges a copy as n reads on the original. A `valueOf` or post-reset counter can be dodged by copying first. The `d2b-04` method charge (`reads += 100000` on function/symbol keys) is only for tests that forbid copying ("in place"); those keep their own `Proxy`.
   - To run a version, paste it into the `solution` fence, run `npm run snippets -- <id>`, note the count, and restore the real solution. The last run must be clean.
   - Report one cap-proof line per such exercise (content-author § Report).
 - Tests accept *every* correct approach. Avoid numbers past 2^53, where equivalent formulas round differently, and don't assert on the exact helper the solution happens to use.
