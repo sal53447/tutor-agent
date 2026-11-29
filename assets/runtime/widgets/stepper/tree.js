@@ -119,6 +119,16 @@ export function stripLayout(n) {
   return { cell: 32, perRow, rows: Math.ceil(n / perRow), cells };
 }
 
+// Most pointers that ever sit on one node/cell over the whole run (fixed room for stacked labels).
+function maxStack(ctx, state) {
+  let m = 0;
+  for (const st of (ctx && ctx.states) || [state]) {
+    const n = {};
+    for (const v of Object.values((st && st.pointers) || {})) m = Math.max(m, (n[String(v)] = (n[String(v)] || 0) + 1));
+  }
+  return m;
+}
+
 const keySet = (v) => new Set((Array.isArray(v) ? v : v == null ? [] : [v]).map(String));
 
 // Tree SVG (+ wrapped array strip for level form with showArray) + side panel.
@@ -127,11 +137,13 @@ export function renderTree(state, prev = {}, ctx = {}) {
   const P = layoutTree(prev, ctx.states ? { ...ctx, i: ctx.i - 1 } : ctx);
   const prevLabel = new Map(P.nodes.map((n) => [n.key, n.label]));
   const r = 19, colW = 50, rowH = 68, pad = 24;
-  const W = Math.min(760, Math.max(320, L.slots * colW + 2 * pad));
-  const treeH = pad + 8 + (L.depth + 1) * rowH - (rowH - 2 * r);
+  const stackMax = maxStack(ctx, state);
+  const top = Math.max(0, stackMax - 1) * 14;
+  const W = Math.min(760, Math.max(320, L.slots * colW + 2 * pad + 40));
+  const treeH = top + pad + 8 + (L.depth + 1) * rowH - (rowH - 2 * r) + 12;
   const svg = s("svg", { viewBox: `0 0 ${W} ${treeH}`, class: "st-svg st-tree", style: `max-width: ${W}px` });
   const x0 = (W - L.slots * colW) / 2;
-  const pos = new Map(L.nodes.map((n) => [n.key, { x: x0 + (n.slot + 0.5) * colW, y: pad + 8 + r + n.depth * rowH }]));
+  const pos = new Map(L.nodes.map((n) => [n.key, { x: x0 + (n.slot + 0.5) * colW, y: top + pad + 8 + r + n.depth * rowH }]));
   const mark = keySet(state.mark), active = keySet(state.active), visited = keySet(state.visited);
   const styleOf = state.style || {}, badge = state.badge || {};
   const ptrs = Object.entries(state.pointers || {}).map(([k, v]) => [k, String(v)]);
@@ -161,25 +173,25 @@ export function renderTree(state, prev = {}, ctx = {}) {
     const p = pos.get(at);
     if (!p) continue;
     const k = (stack[at] = (stack[at] ?? -1) + 1);
-    svg.appendChild(s("g", { class: "st-ptr" + (String(prevPtr[name]) !== at ? " new" : "") },
+    svg.appendChild(s("g", { class: "st-ptr" + (hadPrev && String(prevPtr[name]) !== at ? " new" : "") },
       text(p.x + r + 4, p.y - r + 2 - k * 14, name, "st-ptr-label")));
   }
 
   const out = h("div", { class: "st-multi" }, svg);
-  if (state.showArray && Array.isArray(state.level)) out.appendChild(renderStrip(state, prev, mark, ptrs, prevPtr));
+  if (state.showArray && Array.isArray(state.level)) out.appendChild(renderStrip(state, prev, mark, ptrs, prevPtr, stackMax));
   const panel = renderPanel(state, prev);
   if (panel) out.appendChild(panel);
   return out;
 }
 
-function renderStrip(state, prev, mark, ptrs, prevPtr) {
+function renderStrip(state, prev, mark, ptrs, prevPtr, m) {
   const lv = state.level, g = stripLayout(lv.length), c = g.cell;
-  const pad = 24, top = 22;
-  const W = g.perRow * c + 2 * pad, H = top + g.rows * (c + 18) + 4;
+  const pad = 24, room = m * 12, top = 22 + room, pitch = c + 18 + room;
+  const W = g.perRow * c + 2 * pad, H = top + g.rows * pitch + 4;
   const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "st-svg st-strip", style: `max-width: ${W}px` });
   svg.appendChild(text(pad, 8, "backing array", "st-title"));
   for (const { i, row, col } of g.cells) {
-    const x = pad + col * c, y = top + row * (c + 18);
+    const x = pad + col * c, y = top + row * pitch;
     const v = lv[i], label = v == null ? "" : String(v);
     const pv = prev.level ? prev.level[i] : undefined;
     const isNew = !!prev.level && JSON.stringify(pv ?? null) !== JSON.stringify(v ?? null);
@@ -193,8 +205,8 @@ function renderStrip(state, prev, mark, ptrs, prevPtr) {
     const cell = g.cells[Number(at)];
     if (!cell) continue;
     const k = (stack[at] = (stack[at] ?? -1) + 1);
-    svg.appendChild(s("g", { class: "st-ptr" + (String(prevPtr[name]) !== at ? " new" : "") },
-      text(pad + cell.col * c + c - 2, top + cell.row * (c + 18) - 2 - k * 12, name, "st-ptr-label", "end")));
+    svg.appendChild(s("g", { class: "st-ptr" + (prev.level && String(prevPtr[name]) !== at ? " new" : "") },
+      text(pad + cell.col * c + c - 2, top + cell.row * pitch - 2 - k * 12, name, "st-ptr-label", "end")));
   }
   return svg;
 }
