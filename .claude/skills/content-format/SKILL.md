@@ -217,7 +217,7 @@ Keep `hi` exclusive: the answer is always in `[lo, hi]`.
 - The unlabelled ```` ```js ```` fence is the starter. It must **fail** the tests.
 - ```` ```js solution ```` is the whole starter with the fix applied, and it must **pass** the tests.
 - Tests are appended after the learner's code, so they see every top-level name. Available: `test(name, fn)`, `assert(cond, msg)`, `assert.equal(a, b)` (deep), `assert.notEqual`, `assert.throws(fn)`, `assert.rejects(p)`.
-- `capped(base, { reads, writes })` wraps an array so every whole-number index read (and write, when `writes` is given) is counted; the access past a cap throws `over the read budget (C)` / `over the write budget (C)`. `capped.count(a)` returns `{ reads, writes }`. Spread, `slice`, `Array.from` and iteration read through it, so copying the input costs n reads. Always give a cap (`capped(base)` throws). Keep an assert on `capped.count` after the call, because learner code may catch the throw:
+- `capped(base, { reads, writes })` wraps an array and counts whole-number index reads when `reads` is given and index writes when `writes` is given (a kind with no cap is not counted and stays 0, so only assert on a kind you capped); the access past a cap throws `over the read budget (C)` / `over the write budget (C)`. `capped.count(a)` returns `{ reads, writes }`. Spread, `slice`, `Array.from` and iteration read through it, so copying the input costs n reads. Always give a cap (`capped(base)` throws). Keep an assert on `capped.count` after the call, because learner code may catch the throw:
   ```js
   test("at most 4 reads per element on a big input", () => {
     const n = 2000;
