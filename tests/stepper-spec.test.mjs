@@ -64,5 +64,8 @@ describe("stepperErrors", () => {
   it("is empty for old kinds", () => {
     expect(stepperErrors("queue", { steps: [{ state: { zzz: 1 } }, { state: { zzz: 1 } }] })).toEqual([]);
   });
-  it.todo("reports a carried pointer to a removed node (Task 4)");
+  it("reports a carried pointer to a removed node (Task 4)", () => {
+    const e = stepperErrors("tree", tree({ level: [1, 2, 3], pointers: { p: 2 } }, { level: [1, 2] }));
+    expect(e).toEqual([expect.objectContaining({ step: 2, level: "error", msg: expect.stringMatching(/pointer p = 2 is not a node/) })]);
+  });
 });
