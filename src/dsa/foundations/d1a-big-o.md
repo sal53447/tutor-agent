@@ -236,11 +236,10 @@ test("small cases", () => {
 });
 test("at most 4 reads per element on a big input", () => {
   const n = 2000;
-  let reads = 0;
   const base = Array.from({ length: n }, (_, i) => i * 2);
-  const nums = new Proxy(base, { get(t, k) { if (typeof k === "string" && /^\d+$/.test(k)) reads++; return t[k]; } });
+  const nums = capped(base, { reads: 8000 });
   assert.equal(twoSum(nums, (n - 2) * 2 + (n - 1) * 2), [n - 2, n - 1]);
-  assert(reads <= 8000, "read " + reads + " elements, expected <= 8000");
+  assert(capped.count(nums).reads <= 8000, "read " + capped.count(nums).reads + " elements, expected <= 8000");
 });
 ```
 ```js solution

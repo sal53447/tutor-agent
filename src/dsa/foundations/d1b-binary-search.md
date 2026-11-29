@@ -231,11 +231,10 @@ test("never reads out of range, never needs a float index", () => {
   assert.equal(bad.length, 0, "bad index reads: " + bad.join(","));
 });
 test("O(log n) reads", () => {
-  let reads = 0;
   const base = Array.from({ length: 1024 }, (_, i) => i * 2);
-  const a = new Proxy(base, { get(t, k) { if (typeof k === "string" && /^\d+$/.test(k)) reads++; return t[k]; } });
+  const a = capped(base, { reads: 11 });
   assert.equal(binarySearch(a, 2046), 1023);
-  assert(reads <= 11, "read " + reads + " elements, expected <= 11");
+  assert(capped.count(a).reads <= 11, "read " + capped.count(a).reads + " elements, expected <= 11");
 });
 ```
 ```js solution
@@ -282,11 +281,10 @@ test("agrees with a linear scan", () => {
   }
 });
 test("O(log n) reads", () => {
-  let reads = 0;
   const base = Array.from({ length: 1024 }, (_, i) => i * 2);
-  const a = new Proxy(base, { get(t, k) { if (typeof k === "string" && /^\d+$/.test(k)) reads++; return t[k]; } });
+  const a = capped(base, { reads: 11 });
   assert.equal(lowerBound(a, 777), 389);
-  assert(reads <= 11, "read " + reads + " elements, expected <= 11");
+  assert(capped.count(a).reads <= 11, "read " + capped.count(a).reads + " elements, expected <= 11");
 });
 ```
 ```js solution
@@ -361,11 +359,10 @@ test("2. fix: matches the spec", () => {
     assert(firstIndexOf(a, x) === a.indexOf(x), "wrong on a hidden input");
 });
 test("3. fix: still O(log n)", () => {
-  let reads = 0;
   const base = Array.from({ length: 1024 }, (_, i) => i >> 8);
-  const a = new Proxy(base, { get(t, k) { if (typeof k === "string" && /^\d+$/.test(k)) reads++; return t[k]; } });
+  const a = capped(base, { reads: 22 });
   assert(firstIndexOf(a, 3) === 768, "wrong on a large input");
-  assert(reads <= 22, "read " + reads + " elements, expected <= 22");
+  assert(capped.count(a).reads <= 22, "read " + capped.count(a).reads + " elements, expected <= 22");
 });
 ```
 ```js solution
