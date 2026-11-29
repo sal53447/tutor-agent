@@ -240,8 +240,12 @@ export function graphStateErrors(state, spec) {
       out.push(`node state "${id}" must be ${GRAPH_NODE_STATES.join("|")} (got ${JSON.stringify(st.state)})`);
     }
   }
+  const named = new Map();
   for (const [key, st] of Object.entries(state.edges || {})) {
-    if (edgeKey(graph, key) === null) { out.push(`edge "${key}" is not an edge`); continue; }
+    const canon = edgeKey(graph, key);
+    if (canon === null) { out.push(`edge "${key}" is not an edge`); continue; }
+    if (named.has(canon)) out.push(`edges "${named.get(canon)}" and "${key}" name the same edge`);
+    else named.set(canon, key);
     if (!GRAPH_EDGE_STATES.includes(st)) out.push(`edge state "${key}" must be ${GRAPH_EDGE_STATES.join("|")} (got ${JSON.stringify(st)})`);
   }
   for (const field of ["mark", "active"]) {

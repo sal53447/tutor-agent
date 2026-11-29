@@ -54,6 +54,14 @@ describe("edgeKey and graphStateErrors", () => {
     expect(graphStateErrors({ nodes: { A: { badge: "3" } } }, spec)).toEqual([]);
     expect(graphStateErrors({ edges: { "A-B": "wat" } }, spec)).toEqual(['edge state "A-B" must be tree|relaxed|rejected|chosen|back (got "wat")']);
   });
+  it("flags two names for one undirected edge, also across carried steps", () => {
+    const spec = { graph: G() };
+    expect(graphStateErrors({ edges: { "A-B": "tree", "B-A": "back" } }, spec)).toEqual(['edges "A-B" and "B-A" name the same edge']);
+    const errs = stepperErrors("graph", { graph: G(), steps: [{ state: { edges: { "A-B": "tree" } } }, { state: { edges: { "B-A": "chosen" } } }] });
+    expect(errs).toEqual([{ step: 2, level: "error", msg: 'edges "A-B" and "B-A" name the same edge' }]);
+    const d = { graph: G({ directed: true, edges: [["A", "B"], ["B", "A"]] }) };
+    expect(graphStateErrors({ edges: { "A-B": "tree", "B-A": "back" } }, d)).toEqual([]);
+  });
   it("does not throw without a graph", () => {
     expect(graphStateErrors({ nodes: { A: {} } }, {})).toEqual([]);
     expect(graphStateErrors({}, undefined)).toEqual([]);
