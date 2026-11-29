@@ -23,6 +23,7 @@ import { renderQueue } from "./queue.js";
 import { renderChain } from "./chain.js";
 import { renderTimeline } from "./timeline.js";
 import { renderArray } from "./array.js";
+import { resolveSteps } from "../../stepper-spec.js";
 
 export { renderQueue, renderChain, renderTimeline, renderArray };
 
@@ -39,6 +40,8 @@ export function mount(block) {
   block.querySelector(':scope > script[type="application/json"]')?.remove();
 
   const steps = spec.steps;
+  const states = resolveSteps(kind, spec);
+  const ctx = { states, spec, i: 0 };
   let i = 0, timer = null;
   const stage = h("div", { class: "st-stage" });
   const note = h("div", { class: "st-note" });
@@ -68,8 +71,9 @@ export function mount(block) {
   function go(n) {
     if (n < 0 || n >= steps.length) { if (n >= steps.length) stopPlay(); return; }
     i = n;
+    ctx.i = i;
     const step = steps[i];
-    stage.replaceChildren(render(step.state || {}, steps[i - 1]?.state || {}));
+    stage.replaceChildren(render(states[i], states[i - 1] || {}, ctx));
     note.innerHTML = `<strong>${esc(step.label || `Step ${i + 1}`)}</strong>${step.note ? " — " + step.note : ""}`;
     counter.textContent = `step ${i + 1} of ${steps.length}`;
     prevBtn.disabled = i === 0;
