@@ -8,7 +8,7 @@ New widget or kind → follow the six-step checklist in `../SKILL.md`.
 
 `build.mjs` renders `<div class="block-label"><span class="block-label-text">Block N · name</span><span class="block-chips"></span></div>` as the first child of every non-concept block. Widgets add chips to `.block-chips` (via `blockChips(block)`): exercise `kind` and status ("Not yet" | "✗ N tries" | "✓ Passed"), playground "Runs in the page", and "express (simulated)" in express mode. Widgets never create their own label row.
 
-## stepper (`widgets/stepper.js`)
+## stepper (`widgets/stepper/`)
 
 ```json
 { "code": "optional source shown above the stage", "steps": [ { "label": "…", "note": "html", "line": 2, "state": { … } } ] }
@@ -65,7 +65,7 @@ Nodes lay out top-to-bottom, wrapping into a new column after 4. Vary `active` p
 
 ```json
 "state": {
-  "cells":    [2, 5, 8, 12, 16, 23, 38],     // values, any JSON scalar; ≤ ~14 fit comfortably
+  "cells":    [2, 5, 8, 12, 16, 23, 38],     // values, any JSON scalar; ≤ 10 stay readable on a phone
   "pointers": { "lo": 0, "mid": 3, "hi": 7 }, // named indices above the cells; same index → stacked; index = cells.length draws a dashed past-the-end slot
   "window":   [0, 6],                         // inclusive; cells outside are dimmed (default: all); hi < lo (e.g. [4, 3]) = empty
   "mark":     [5],                            // highlighted indices (found, swapped, current)
@@ -74,6 +74,32 @@ Nodes lay out top-to-bottom, wrapping into a new column after 4. Vary `active` p
 ```
 
 A cell whose value changed vs the previous step pops; so does a pointer that moved.
+
+### Carry-over (kinds `tree`, `graph`, `grid`)
+
+For these kinds (`MERGING` in `runtime/stepper-spec.js`) a step's `state` lists only what changed. `resolveSteps` merges it onto the previous resolved state: plain objects merge key by key, recursively; arrays and scalars replace; `null` removes a key at any depth. `mark`, `active` and `deps` last one step and are never carried. The older kinds above get each step's `state` as written. Unknown state keys are build errors; a step whose resolved state and `line` equal the previous step's is a warning.
+
+### kind=tree — binary trees, heaps, BSTs, tries, forests, recursion trees
+
+```json
+"state": {
+  "level":     [3, 5, 4, 9, 8, 7, 2],        // LeetCode level order (null = missing child); key = index in this array
+  "nodes":     [{ "id": "5", "label": 5 }, { "id": "3", "label": 3, "parent": "5", "side": "L" }],  // or this form; key = id
+  "showArray": true,                          // level form only: the backing array as a strip under the tree
+  "visited":   ["3"],                         // tinted fill + thicker outline
+  "style":     { "7": "pruned" },             // pruned | end (double ring) | ghost (dashed, faded)
+  "badge":     { "3": "2" },                  // small text lower right of the node
+  "pointers":  { "i": 6 },                    // labels upper right of the node (and over the strip cell), stacking
+  "lists":     { "stack": ["fib(4)"] },       // side panel: one chip row per list ("empty" when [])
+  "vars":      { "x": 2 },                    // side panel: one k = v line
+  "mark":      [6],                           // one step: filled accent
+  "active":    "6"                            // one step: heavy outline
+}
+```
+
+Exactly one of `level` / `nodes`. In the `nodes` form a node without `parent` is a root (several roots = a forest, side by side in list order); children draw in list order; a node with any `side` child lays out binary in in-order columns. Caps: ≤ 15 nodes, ≤ 4 levels per step. `treeStateErrors` also checks leftover `level` values, unique ids, known parents, no cycles, one child per side, `showArray` only with `level`, and that every key in `mark`, `active`, `visited`, `style`, `badge`, `pointers` exists.
+
+Layout (`layoutTree`): level form uses heap positions, sized for the deepest step; nodes form is laid out once per run of steps whose parent links stay consistent, so an insert doesn't move other nodes and a re-parent (rotation, union) starts a new layout. Trees wider than 6 columns get narrower columns so their text stays ≥ 9 px at 390 px; a `nodes` forest with many more leaves than that can still shrink below it. The strip wraps at 8 cells of 32 px. Fixture: `tests/fixtures/pages/fx2-tree.md`.
 
 ## diagram (`widgets/diagram.js`)
 

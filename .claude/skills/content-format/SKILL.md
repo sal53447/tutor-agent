@@ -145,14 +145,28 @@ Optional intro sentence.
 ```
 :::
 ````
-Each step shows exactly one visible change. Use 6–12 steps. The first step is the initial state and the last is the settled one. Keep `label` to 5 words or fewer. Use `note` for *why*. `line` highlights a line of `code`, which is optional but preferred and should be 12 lines or fewer.
+Each step shows exactly one visible change. Use 6–12 steps; for steppers longer than ~8 steps, generate the steps by running the algorithm in a small script and paste its JSON (see `tests/fixtures/traces/`). The first step is the initial state and the last is the settled one. Keep `label` to 5 words or fewer. Use `note` for *why*. `line` highlights a line of `code`, which is optional but preferred and should be 12 lines or fewer.
 
 | `kind=` | `state` | use for |
 |---|---|---|
-| `array` | `cells` (values), `pointers` `{name: index}` (index `cells.length` = past-the-end slot, for an exclusive `hi`), `window` `[first, last]` inclusive (cells outside are dimmed; `[4, 3]` = empty; for half-open `[lo, hi)` write `[lo, hi - 1]`), `mark` `[indices]` (highlighted), `vars` `{name: value}` | binary search, two pointers, sliding window, sorting passes, prefix sums |
+| `array` | `cells` (values, ≤ 10 cells), `pointers` `{name: index}` (index `cells.length` = past-the-end slot, for an exclusive `hi`), `window` `[first, last]` inclusive (cells outside are dimmed; `[4, 3]` = empty; for half-open `[lo, hi)` write `[lo, hi - 1]`), `mark` `[indices]` (highlighted), `vars` `{name: value}` | binary search, two pointers, sliding window, sorting passes, prefix sums |
 | `chain` | `nodes` `[{id,label,fields[]}]`, `edges` `[[from,to,label]]`, `active` `[ids]` | linked lists, hash buckets, small trees, call trees of recursion |
 | `queue` | `stack`, `pending`, `micro`, `macro`, `output` (string lists) | stack/queue operations, the call stack of recursion |
 | `timeline` | `lanes` `[{name, items:[{label, state: idle\|active\|done}]}]` | phases: divide → conquer → combine |
+| `tree` | `level` (LeetCode level order, `null` = missing child; key = index) **or** `nodes` `[{id, label, parent?, side?: "L"\|"R"}]` (key = id; no `parent` = a root, several = a forest), `showArray` (level form: the array under the tree), `visited` `[keys]`, `style` `{key: "pruned"\|"end"\|"ghost"}`, `badge` `{key: text}`, `pointers` `{name: key}`, `lists` `{name: [items]}` and `vars` (side panel), `mark` `[keys]`, `active` key | heaps, BSTs, tree recursion (heights, traversals), tries, union-find forests, memoised call trees |
+
+`tree` carries state over: each step lists only what changed. Objects (`badge`, `style`, `pointers`, `lists`, `vars`) merge key by key, arrays (`level`, `nodes`, `visited`, a list) replace whole, and `null` removes a key (`"pointers": { "p": null }`). `mark`, `active` and `deps` last one step, so restate them. A tree has at most 15 nodes and 4 levels in every step; more is a build error, as are an unknown state key and a key in `mark`/`badge`/`pointers`/… that is not a node. A step that changes nothing visible (same state, same `line`) is a warning.
+````markdown
+::: stepper #03 kind=tree title="Heap push"
+```json
+{ "steps": [
+    { "label": "A min-heap", "line": 1, "state": { "level": [3, 5, 4, 9, 8, 7], "showArray": true } },
+    { "label": "Append at the end", "line": 3, "state": { "level": [3, 5, 4, 9, 8, 7, 2], "pointers": { "i": 6 }, "mark": [6] } },
+    { "label": "Compare with parent", "line": 6, "state": { "pointers": { "p": 2 }, "mark": [6, 2] } }
+  ] }
+```
+:::
+````
 
 ### playground: runnable, editable code
 ````markdown
