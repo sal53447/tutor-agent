@@ -1,6 +1,7 @@
 // Pure, DOM-free stepper spec logic: carry-over merge, step resolution, shared checks.
 // Used by the widget, build, validate and tests.
 
+export const STEPPER_KINDS = ["queue", "chain", "timeline", "array", "tree"];
 export const MERGING = new Set(["tree", "graph", "grid"]);
 export const ONE_STEP = ["mark", "active", "deps"];
 export const STATE_KEYS = {

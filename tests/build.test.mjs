@@ -168,3 +168,22 @@ describe("lesson chrome", () => {
     expect(data.lessons.x1b.cardKeys).toEqual(["x1b-01#0"]);
   });
 });
+
+describe("build stepper checks", () => {
+  const head = "---\nid: x1a\n---\n";
+  const tree = (kind, steps) => `${head}::: stepper #02 kind=${kind}\n\`\`\`json\n${JSON.stringify({ steps })}\n\`\`\`\n:::\n`;
+  const ok = [{ label: "a", state: { level: [1, 2, 3] } }, { label: "b", state: { mark: [1] } }];
+  it("rejects a tree step with a mark on a missing node", () => {
+    const src = tree("tree", [ok[0], { label: "b", state: { mark: [9] } }]);
+    let err;
+    try { renderLesson(src, lesson); } catch (e) { err = e; }
+    expect(err.message).toMatch(/#02 stepper: step 2: mark 9 is not a node/);
+    expect(err.line).toBe(parseSource(src).blocks[0].line);
+  });
+  it("rejects an unknown stepper kind", () => {
+    expect(() => renderLesson(tree("heap", ok), lesson)).toThrow(/kind/);
+  });
+  it("accepts a valid tree stepper", () => {
+    expect(renderLesson(tree("tree", ok), lesson)).toContain('data-kind="tree"');
+  });
+});
