@@ -21,7 +21,7 @@ force fails in ~13 ms.
 
 ## Non-goals
 
-- **No "no copying / in place" option.** d2b-04 and d2b-05 charge 100000 on any method or iterator
+- **No "no copying / in place" option.** d2b-04 and d2b-11 charge 100000 on any method or iterator
   access to forbid copying; that is a different rule from a budget. They keep their own Proxies.
   Can be added as an option later if the problem sets need it (Pouyan, this session).
 - No help choosing budgets: authors still pick them, and a read budget separates O(n²) from
@@ -48,7 +48,11 @@ force fails in ~13 ms.
   past the end), the same rule all seven existing Proxies use. Negative, fractional, `length`,
   method and symbol keys are not counted.
 - **Write** = a `set` with the same key rule; counted only when `writes` is given. `set` writes
-  through to `base`, so tests can assert on `base` afterwards (d2b-03 does).
+  through to `base`, so tests can assert on `base` afterwards (d2b-10 does).
+- **Options** (plan-time call): each of `reads` / `writes` is counted only when its cap is given, and at
+  least one must be given; a cap must be a non-negative integer. Anything else (`capped(base)`, a typo
+  like `{ read: 8000 }`) throws a `TypeError`, so a test can never run uncapped by accident. d2b-10 caps
+  writes only. `base` must be an array (`TypeError` otherwise).
 - **Cap**: the read that makes the count exceed `reads` throws `Error("over the read budget (<cap>)")`;
   likewise `"over the write budget (<cap>)"`. Neutral message, no hint at the solution.
 - `capped.count(a)` returns `{ reads, writes }` for a Proxy made by `capped` (a `WeakMap` keyed on
@@ -69,7 +73,7 @@ force fails in ~13 ms.
    example, and change the self-check line "Count element reads through a `Proxy`" to "use
    `capped()`"; the copy-counting bullet points out that `capped()` already charges copies, and that
    the d2b-04 method charge is only for "no copying" rules.
-4. Convert as-is: d1a (two-sum), d1b ×3 (O(log n) tests), d2b-03 (dedupe, write cap). d2b-04/05 stay.
+4. Convert as-is: d1a-10 (two-sum), d1b-17, d1b-10, d1b-18 (O(log n) tests), d2b-10 (dedupe, write cap). d2b-04/11 stay.
    `npm run check` stays green; if any conversion changes what a test accepts, revert that one and
    say so. Failure messages change from "read N elements, expected <= C" to the budget error; the
    prompts already state the bounds.
@@ -83,4 +87,3 @@ force fails in ~13 ms.
 ## Left to the builder
 
 - Exact code of the traps and the shape of the tests.
-- Whether `capped` should also guard against a non-array `base` (a one-line check is fine).
