@@ -19,7 +19,7 @@ describe("resolveLesson", () => {
   });
 
   it("rejects an unknown id and lists the known ones; ids are exact", () => {
-    expect(resolveLesson(["zz9"], L).message).toBe("unknown lesson id: zz9 (known: d1a, d1b, d2b)");
+    expect(resolveLesson(["zz9"], L).message).toBe("unknown lesson id: zz9 (known: d1a, d1b, d1c, d2b)");
     expect(resolveLesson(["D1B"], L).ok).toBe(false);
   });
 
