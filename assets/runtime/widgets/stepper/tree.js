@@ -136,7 +136,10 @@ export function renderTree(state, prev = {}, ctx = {}) {
   const L = layoutTree(state, ctx);
   const P = layoutTree(prev, ctx.states ? { ...ctx, i: ctx.i - 1 } : ctx);
   const prevLabel = new Map(P.nodes.map((n) => [n.key, n.label]));
-  const r = 19, colW = 50, rowH = 68, pad = 24;
+  // A wide tree (a full 4-level tree has 8 leaf slots) gets narrower columns, so it shrinks less on a phone
+  // and its 11-12 px badge and pointer text stays at 9 px or more on a 358 px stage.
+  const narrow = L.slots > 6;
+  const r = narrow ? 17 : 19, colW = narrow ? 40 : 50, rowH = 68, pad = 24;
   const stackMax = maxStack(ctx, state);
   const top = Math.max(0, stackMax - 1) * 14;
   const W = Math.min(760, Math.max(320, L.slots * colW + 2 * pad + 40));
@@ -206,7 +209,7 @@ function renderStrip(state, prev, mark, ptrs, prevPtr, m) {
     if (!cell) continue;
     const k = (stack[at] = (stack[at] ?? -1) + 1);
     svg.appendChild(s("g", { class: "st-ptr" + (prev.level && String(prevPtr[name]) !== at ? " new" : "") },
-      text(pad + cell.col * c + c - 2, top + cell.row * pitch - 2 - k * 12, name, "st-ptr-label", "end")));
+      text(pad + cell.col * c + c - 2, top + cell.row * pitch - 9 - k * 12, name, "st-ptr-label", "end")));
   }
   return svg;
 }

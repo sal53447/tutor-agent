@@ -698,7 +698,7 @@ section.block[data-block="recall"] .deck { padding-bottom: 12px; }
 .st-chip { background: var(--sunk); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--ink); }
 .st-chip.new { animation: st-pop 0.45s ease-out; border-color: var(--acc); font-weight: 600; }
 .st-empty { color: var(--dim); font-style: italic; }
-.st-vars { color: var(--ink); }
+.st-vars { color: var(--ink); white-space: pre-wrap; }
 .st-vars.new { animation: st-pop 0.45s ease-out; font-weight: 600; }
 
 /* stepper: tree. State is never colour alone: fill + outline weight + dash + ring + label style. */
