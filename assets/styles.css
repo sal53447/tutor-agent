@@ -700,3 +700,21 @@ section.block[data-block="recall"] .deck { padding-bottom: 12px; }
 .st-empty { color: var(--dim); font-style: italic; }
 .st-vars { color: var(--ink); }
 .st-vars.new { animation: st-pop 0.45s ease-out; font-weight: 600; }
+
+/* stepper: tree. State is never colour alone: fill + outline weight + dash + ring + label style. */
+.st-tnode circle { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.st-tnode text { fill: var(--ink); font-size: 14px; font-weight: 600; }
+.st-tnode.visited circle { fill: var(--acc-soft); stroke: var(--acc); stroke-width: 2.5; }
+.st-tnode.active circle { stroke: var(--acc); stroke-width: 3; }
+.st-tnode.mark circle { fill: var(--acc); stroke: var(--acc); }
+.st-tnode.mark text { fill: var(--on-acc); }
+.st-tnode.pruned { opacity: 0.55; }
+.st-tnode.pruned circle { stroke: var(--dim); stroke-dasharray: 4 3; }
+.st-tnode.ghost circle { fill: var(--sunk); stroke: var(--dim); stroke-dasharray: 4 3; }
+.st-tnode.ghost text { fill: var(--dim); font-style: italic; font-weight: 400; }
+.st-tnode .st-ring { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.st-tnode.new circle { animation: st-pop 0.45s ease-out; }
+.st-badge { fill: var(--dim); font-size: 11px; font-weight: 600; }
+.st-edge.dashed { stroke-dasharray: 4 3; }
+.st-strip .st-cell rect { stroke-width: 1.5; }
+@media (prefers-reduced-motion: reduce) { .st-tnode.new circle { animation: none; } }

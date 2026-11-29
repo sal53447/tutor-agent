@@ -23,11 +23,12 @@ import { renderQueue } from "./queue.js";
 import { renderChain } from "./chain.js";
 import { renderTimeline } from "./timeline.js";
 import { renderArray } from "./array.js";
+import { renderTree } from "./tree.js";
 import { resolveSteps } from "../../stepper-spec.js";
 
-export { renderQueue, renderChain, renderTimeline, renderArray };
+export { renderQueue, renderChain, renderTimeline, renderArray, renderTree };
 
-export const RENDERERS = { queue: renderQueue, chain: renderChain, timeline: renderTimeline, array: renderArray };
+export const RENDERERS = { queue: renderQueue, chain: renderChain, timeline: renderTimeline, array: renderArray, tree: renderTree };
 
 export function mount(block) {
   const spec = blockJSON(block);
