@@ -1,7 +1,7 @@
 // Pure, DOM-free stepper spec logic: carry-over merge, step resolution, shared checks.
 // Used by the widget, build, validate and tests.
 
-export const STEPPER_KINDS = ["queue", "chain", "timeline", "array", "tree", "graph"];
+export const STEPPER_KINDS = ["queue", "chain", "timeline", "array", "tree", "graph", "grid"];
 export const MERGING = new Set(["tree", "graph", "grid"]);
 export const ONE_STEP = ["mark", "active", "deps"];
 export const STATE_KEYS = {
@@ -254,11 +254,55 @@ export function graphStateErrors(state, spec) {
   return out;
 }
 
-// Per-step kind checks: (resolvedState, spec) => string[]. Task 11 fills in grid.
+// ---- grid ----
+
+const GRID_STYLES = ["pruned", "ghost"];
+const GRID_MAX = 7;
+
+export function gridStateErrors(state) {
+  const cells = state && state.cells;
+  if (!Array.isArray(cells) || cells.length === 0) return ['needs "cells" (rows of values)'];
+  const out = [];
+  const R = cells.length;
+  const width = (row) => (Array.isArray(row) ? row.length : 0);
+  const C = width(cells[0]);
+  cells.forEach((row, r) => { if (r > 0 && width(row) !== C) out.push(`row ${r} has ${width(row)} cells, row 0 has ${C}`); });
+  if (R > GRID_MAX || C > GRID_MAX) out.push(`${R}×${C} cells: at most ${GRID_MAX}×${GRID_MAX}`);
+  if (state.rowHeads !== undefined && (!Array.isArray(state.rowHeads) || state.rowHeads.length !== R)) {
+    out.push(`rowHeads has ${Array.isArray(state.rowHeads) ? state.rowHeads.length : 0} labels for ${R} rows`);
+  }
+  if (state.colHeads !== undefined && (!Array.isArray(state.colHeads) || state.colHeads.length !== C)) {
+    out.push(`colHeads has ${Array.isArray(state.colHeads) ? state.colHeads.length : 0} labels for ${C} columns`);
+  }
+  const inside = (p) => Array.isArray(p) && p.length === 2 && Number.isInteger(p[0]) && Number.isInteger(p[1]) && p[0] >= 0 && p[0] < R && p[1] >= 0 && p[1] < C;
+  const show = (p) => JSON.stringify(p);
+  const pairs = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+  if (state.active !== undefined && !inside(state.active)) out.push(`active ${show(state.active)} is outside the grid`);
+  for (const field of ["mark", "deps", "visited", "path"]) {
+    for (const p of pairs(state[field])) if (!inside(p)) out.push(`${field} ${show(p)} is outside the grid`);
+  }
+  if (state.deps !== undefined && state.active === undefined) out.push('"deps" needs "active"');
+  const style = state.style && typeof state.style === "object" && !Array.isArray(state.style) ? state.style : {};
+  for (const [k, v] of Object.entries(style)) {
+    const m = /^(\d+),(\d+)$/.exec(k);
+    if (!m) out.push(`style key "${k}" must be "r,c"`);
+    else if (!inside([+m[1], +m[2]])) out.push(`style [${m[1]},${m[2]}] is outside the grid`);
+    if (!GRID_STYLES.includes(v)) out.push(`style "${k}" must be ${GRID_STYLES.join("|")}`);
+  }
+  for (const [field, limit] of [["rowPtr", R], ["colPtr", C]]) {
+    const ptrs = state[field] && typeof state[field] === "object" && !Array.isArray(state[field]) ? state[field] : {};
+    for (const [name, i] of Object.entries(ptrs)) {
+      if (!Number.isInteger(i) || i < 0 || i >= limit) out.push(`${field} ${name} = ${i} is outside the grid`);
+    }
+  }
+  return out;
+}
+
+// Per-step kind checks: (resolvedState, spec) => string[].
 export const KIND_CHECKS = {
   tree: (state) => treeStateErrors(state),
   graph: graphStateErrors,
-  grid: () => [],
+  grid: gridStateErrors,
 };
 
 // Optional spec-level checks, run once and reported at step 0: (spec) => string[].
