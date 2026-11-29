@@ -1,7 +1,7 @@
 // Pure, DOM-free stepper spec logic: carry-over merge, step resolution, shared checks.
 // Used by the widget, build, validate and tests.
 
-export const STEPPER_KINDS = ["queue", "chain", "timeline", "array", "tree"];
+export const STEPPER_KINDS = ["queue", "chain", "timeline", "array", "tree", "graph"];
 export const MERGING = new Set(["tree", "graph", "grid"]);
 export const ONE_STEP = ["mark", "active", "deps"];
 export const STATE_KEYS = {
@@ -162,15 +162,105 @@ export function treeStateErrors(state) {
   return out;
 }
 
-// Per-step kind checks: (resolvedState, spec) => string[]. Tasks 9, 11 fill in graph and grid.
+// ---- graph ----
+
+const GRAPH_NODE_STATES = ["idle", "frontier", "current", "done", "white", "grey", "black"];
+const GRAPH_EDGE_STATES = ["tree", "relaxed", "rejected", "chosen", "back"];
+
+// Spec-level checks: the graph object once per stepper.
+export function graphSpecErrors(graph) {
+  if (!graph || typeof graph !== "object") return ['stepper kind=graph needs a spec-level "graph"'];
+  const out = [];
+  const nodes = Array.isArray(graph.nodes) ? graph.nodes : [];
+  const edges = Array.isArray(graph.edges) ? graph.edges : [];
+  if (nodes.length > 10) out.push(`${nodes.length} nodes: at most 10`);
+  if (edges.length > 14) out.push(`${edges.length} edges: at most 14`);
+  const ids = new Set();
+  for (const n of nodes) {
+    const id = String(n && n.id);
+    if (ids.has(id)) out.push(`duplicate node id "${id}"`);
+    ids.add(id);
+  }
+  const seen = new Set();
+  for (const e of edges) {
+    const [u, v, w] = Array.isArray(e) ? e : [];
+    const name = `${u}-${v}`;
+    let ok = true;
+    for (const end of [u, v]) if (!ids.has(String(end))) { out.push(`edge ${name}: unknown node "${end}"`); ok = false; }
+    if (ok && String(u) === String(v)) { out.push(`edge ${name}: self-loops are not supported`); ok = false; }
+    if (ok) {
+      const dup = seen.has(name) || (!graph.directed && seen.has(`${v}-${u}`));
+      if (dup) out.push(`duplicate edge ${name}`);
+      seen.add(name);
+    }
+    if (graph.weighted) {
+      if (typeof w !== "number" || !Number.isFinite(w)) out.push(`weighted graph: edge ${name} needs a number weight`);
+    } else if (w !== undefined) out.push(`unweighted graph: edge ${name} has a weight`);
+  }
+  const placed = (n) => n && n.x !== undefined && n.y !== undefined;
+  const any = nodes.some((n) => n && (n.x !== undefined || n.y !== undefined));
+  if (any) {
+    if (!nodes.every(placed)) out.push("give every node x and y, or none");
+    else {
+      const spot = new Map();
+      for (const n of nodes) {
+        const id = String(n.id);
+        if (!Number.isInteger(n.x) || n.x < 0 || n.x > 4) out.push(`node "${id}": x must be an integer 0–4`);
+        if (!Number.isInteger(n.y) || n.y < 0 || n.y > 3) out.push(`node "${id}": y must be an integer 0–3`);
+        const k = `${n.x},${n.y}`;
+        if (spot.has(k)) out.push(`nodes "${spot.get(k)}" and "${id}" share a spot`);
+        else spot.set(k, id);
+      }
+    }
+  }
+  return out;
+}
+
+// Canonical "u-v" of an existing edge ("v-u" too when undirected), else null.
+export function edgeKey(graph, key) {
+  const edges = (graph && Array.isArray(graph.edges)) ? graph.edges : [];
+  for (const e of edges) {
+    if (!Array.isArray(e)) continue;
+    const [u, v] = e;
+    if (key === `${u}-${v}`) return key;
+    if (!graph.directed && key === `${v}-${u}`) return `${u}-${v}`;
+  }
+  return null;
+}
+
+export function graphStateErrors(state, spec) {
+  const graph = spec && spec.graph;
+  if (!graph || typeof graph !== "object" || !state) return [];
+  const out = [];
+  const ids = new Set((Array.isArray(graph.nodes) ? graph.nodes : []).map((n) => String(n && n.id)));
+  const asList = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+  for (const [id, st] of Object.entries(state.nodes || {})) {
+    if (!ids.has(id)) { out.push(`node "${id}" in nodes is not a node`); continue; }
+    if (st && st.state !== undefined && !GRAPH_NODE_STATES.includes(st.state)) {
+      out.push(`node state "${id}" must be ${GRAPH_NODE_STATES.join("|")}`);
+    }
+  }
+  for (const [key, st] of Object.entries(state.edges || {})) {
+    if (edgeKey(graph, key) === null) { out.push(`edge "${key}" is not an edge`); continue; }
+    if (!GRAPH_EDGE_STATES.includes(st)) out.push(`edge state "${key}" must be ${GRAPH_EDGE_STATES.join("|")}`);
+  }
+  for (const field of ["mark", "active"]) {
+    for (const id of asList(state[field])) if (!ids.has(String(id))) out.push(`node "${id}" in ${field} is not a node`);
+  }
+  return out;
+}
+
+// Per-step kind checks: (resolvedState, spec) => string[]. Task 11 fills in grid.
 export const KIND_CHECKS = {
   tree: (state) => treeStateErrors(state),
-  graph: () => [],
+  graph: graphStateErrors,
   grid: () => [],
 };
 
 // Optional spec-level checks, run once and reported at step 0: (spec) => string[].
-export const SPEC_CHECKS = {};
+export const SPEC_CHECKS = {
+  graph: (spec) => graphSpecErrors(spec && spec.graph),
+};
 
 export function stepperErrors(kind, spec) {
   if (!MERGING.has(kind)) return [];
