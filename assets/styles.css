@@ -751,7 +751,6 @@ section.block[data-block="recall"] .deck { padding-bottom: 12px; }
 .st-gcell rect { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
 .st-gcell.visited rect { fill: var(--acc-soft); stroke: var(--acc); stroke-width: 2; }
 .st-gcell.mark rect { stroke: var(--acc); stroke-width: 2; }
-.st-gcell .st-hatched { stroke: none; }
 .st-hatch line { stroke: var(--acc); stroke-width: 2; opacity: 0.55; }
 .st-gcell.dep rect { stroke: var(--acc); stroke-width: 2; stroke-dasharray: 3 2; }
 .st-gcell.active rect { stroke: var(--acc); stroke-width: 3; stroke-dasharray: none; }

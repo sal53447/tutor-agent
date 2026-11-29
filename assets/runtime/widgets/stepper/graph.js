@@ -127,7 +127,7 @@ export function renderGraph(state, prev = {}, ctx = {}) {
   }
 
   const out = h("div", { class: "st-multi" }, svg);
-  const panel = renderPanel(state, prev);
+  const panel = renderPanel(state, ctx.i === 0 ? null : prev);
   if (panel) out.appendChild(panel);
   return out;
 }

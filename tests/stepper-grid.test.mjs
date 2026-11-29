@@ -18,7 +18,7 @@ describe("gridStateErrors", () => {
     expect(gridStateErrors({ cells: [] })).toEqual(['needs "cells" (rows of values)']);
     expect(gridStateErrors({ cells: "x" })).toEqual(['needs "cells" (rows of values)']);
     expect(gridStateErrors({ cells: [[1, 2], [3]] })).toEqual(["row 1 has 1 cells, row 0 has 2"]);
-    expect(gridStateErrors({ cells: [[1], 5] })).toEqual(["row 1 has 0 cells, row 0 has 1"]);
+    expect(gridStateErrors({ cells: [[1], 5] })).toEqual(["row 1 must be an array"]);
     expect(gridStateErrors({ cells: C(8, 3) })).toContain("8×3 cells: at most 7×7");
     expect(gridStateErrors({ cells: C(3, 8) })).toContain("3×8 cells: at most 7×7");
     expect(gridStateErrors({ cells: C(7, 7) })).toEqual([]);
@@ -57,7 +57,26 @@ describe("gridStateErrors", () => {
   });
 });
 
+describe("grid rows", () => {
+  it("rows must be arrays", () => {
+    expect(gridStateErrors({ cells: ["ab", "cd"] })).toEqual(["row 0 must be an array", "row 1 must be an array"]);
+    expect(gridStateErrors({ cells: [[1, 2], "x"] })).toEqual(["row 1 must be an array"]);
+  });
+});
+
 describe("layoutGrid", () => {
+  it("keeps 7×7 with one-char pointers inside the 358 px ruling", () => {
+    const L = layoutGrid({ cells: C(7, 7), rowHeads: Array(7).fill("a"), colHeads: Array(7).fill("b"), rowPtr: { i: 0 }, colPtr: { j: 0 } });
+    expect(L.W).toBeLessThanOrEqual(358);
+  });
+  it("sizes the row-pointer band from the longest joined label", () => {
+    const one = layoutGrid({ cells: C(2, 2), rowPtr: { i: 0 } });
+    const joined = layoutGrid({ cells: C(2, 2), rowPtr: { i: 0, j: 0 } }); // "i,j"
+    const long = layoutGrid({ cells: C(2, 2), rowPtr: { lo: 0, hi: 1 } });
+    expect(one.W).toBe(16 + 2 * 42 + 16);
+    expect(joined.W - one.W).toBe(Math.ceil(3 * 7.2) + 8 - 16);
+    expect(long.W).toBe(Math.ceil(2 * 7.2) + 8 + 2 * 42 + 16);
+  });
   it("fits 7×7 with heads in 343 px", () => {
     const L = layoutGrid({ cells: C(7, 7), rowHeads: Array(7).fill("a"), colHeads: Array(7).fill("b") });
     expect(L.W).toBeLessThanOrEqual(343);

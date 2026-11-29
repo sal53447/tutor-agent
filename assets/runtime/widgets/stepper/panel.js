@@ -1,23 +1,24 @@
 // Side panel shared by the tree/graph/grid kinds: named lists (queue, stack, visited...) and a vars line.
-// panelModel is pure; renderPanel builds the HTML (h is imported lazily-safe: ui.js has no top-level DOM use).
+// panelModel is pure; renderPanel builds the HTML. prev = null/undefined means "no previous step": nothing is new.
 import { h } from "../../ui.js";
 
 const fmtVars = (vars) => Object.entries(vars || {})
   .map(([k, v]) => `${k} = ${typeof v === "string" ? v : JSON.stringify(v)}`).join("    ");
 
 export function panelModel(state, prev) {
+  const first = prev == null;
   const lists = Object.entries(state.lists || {}).map(([name, arr]) => {
     const left = new Map();
     for (const t of (prev?.lists?.[name] || [])) left.set(String(t), (left.get(String(t)) || 0) + 1);
     const items = (arr || []).map((v) => {
       const text = String(v), n = left.get(text) || 0;
       if (n > 0) { left.set(text, n - 1); return { text, isNew: false }; }
-      return { text, isNew: true };
+      return { text, isNew: !first };
     });
     return { name, items };
   });
   const line = fmtVars(state.vars);
-  return { lists, vars: line || null, varsChanged: !!line && line !== fmtVars(prev?.vars) };
+  return { lists, vars: line || null, varsChanged: !first && !!line && line !== fmtVars(prev.vars) };
 }
 
 export function renderPanel(state, prev) {

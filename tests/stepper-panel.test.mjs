@@ -18,4 +18,10 @@ describe("panelModel", () => {
     expect(panelModel({ vars: { i: 3 } }, { vars: { i: 3 } }).varsChanged).toBe(false);
     expect(panelModel({}, {}).vars).toBe(null);
   });
+  it("marks nothing new when there is no previous step (null prev)", () => {
+    const m = panelModel({ lists: { queue: ["A"] }, vars: { i: 1 } }, null);
+    expect(m.lists[0].items).toEqual([{ text: "A", isNew: false }]);
+    expect(m.vars).toBe("i = 1");
+    expect(m.varsChanged).toBe(false);
+  });
 });

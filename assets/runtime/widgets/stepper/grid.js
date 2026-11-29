@@ -8,6 +8,16 @@ const CELL = 42, HEAD = 28, PTR = 16, PAD = 8;
 
 // Cell (r, c) has its top-left corner at (x(c), y(r)). Head bands sit left of / above the cells;
 // a pointer band (rowPtr / colPtr) sits outside them: left of the row heads, above the column heads.
+// Longest label a pointer field shows (names sharing an index are joined with ","), in characters.
+function ptrChars(ptrs) {
+  if (!ptrs || typeof ptrs !== "object") return 0;
+  const by = new Map();
+  for (const [name, i] of Object.entries(ptrs)) by.set(i, [...(by.get(i) || []), name]);
+  let n = 0;
+  for (const names of by.values()) n = Math.max(n, names.join(",").length);
+  return n;
+}
+
 export function layoutGrid(state) {
   const cells = state && Array.isArray(state.cells) ? state.cells : [];
   const R = cells.length;
@@ -15,7 +25,9 @@ export function layoutGrid(state) {
   const has = (v) => v !== undefined && v !== null;
   const headW = has(state && state.rowHeads) ? HEAD : 0;
   const headH = has(state && state.colHeads) ? HEAD : 0;
-  const ptrW = state && state.rowPtr && Object.keys(state.rowPtr).length ? PTR : 0;
+  // The row-pointer band grows with the longest joined label (mono 12 px ≈ 7.2 px per char + the tip).
+  const rowChars = ptrChars(state && state.rowPtr);
+  const ptrW = rowChars ? Math.max(PTR, Math.ceil(rowChars * 7.2) + 8) : 0;
   const ptrH = state && state.colPtr && Object.keys(state.colPtr).length ? PTR : 0;
   const left = PAD + ptrW + headW, top = PAD + ptrH + headH;
   return {
@@ -42,18 +54,18 @@ function sizingState(state, states) {
   if (!Array.isArray(states) || !states.length) return state;
   let hit = sizes.get(states);
   if (hit) return hit;
-  let R = 0, C = 0, rowHeads = false, colHeads = false, rowPtr = false, colPtr = false;
+  let R = 0, C = 0, rowHeads = false, colHeads = false, rowChars = 0, colPtr = false;
   for (const st of states) {
     const cells = st && Array.isArray(st.cells) ? st.cells : [];
     R = Math.max(R, cells.length);
     C = Math.max(C, Array.isArray(cells[0]) ? cells[0].length : 0);
     rowHeads ||= st?.rowHeads != null; colHeads ||= st?.colHeads != null;
-    rowPtr ||= nonEmpty(st?.rowPtr); colPtr ||= nonEmpty(st?.colPtr);
+    rowChars = Math.max(rowChars, ptrChars(st?.rowPtr)); colPtr ||= nonEmpty(st?.colPtr);
   }
   hit = {
     cells: Array.from({ length: R }, () => Array(C).fill("")),
     rowHeads: rowHeads ? [] : undefined, colHeads: colHeads ? [] : undefined,
-    rowPtr: rowPtr ? { p: 0 } : undefined, colPtr: colPtr ? { p: 0 } : undefined,
+    rowPtr: rowChars ? { ["x".repeat(rowChars)]: 0 } : undefined, colPtr: colPtr ? { p: 0 } : undefined,
   };
   sizes.set(states, hit);
   return hit;
@@ -135,7 +147,8 @@ export function renderGrid(state, prev = {}, ctx = {}) {
     }
     return by;
   };
-  const moved = (field, names, i) => names.some((n) => (prev[field] || {})[n] !== i);
+  const first = ctx.i === 0; // step 0 has no previous step: nothing pops
+  const moved = (field, names, i) => !first && names.some((n) => (prev[field] || {})[n] !== i);
   for (const [i, names] of ptrs("rowPtr")) {
     const x = L.x(0) - L.headW - 8, y = cy(i);
     svg.appendChild(s("g", { class: "st-ptr st-gptr" + (moved("rowPtr", names, i) ? " new" : ""), "data-ptr": names.join(",") },
@@ -150,7 +163,7 @@ export function renderGrid(state, prev = {}, ctx = {}) {
   }
 
   const out = h("div", { class: "st-multi" }, svg);
-  const panel = renderPanel(state, prev);
+  const panel = renderPanel(state, first ? null : prev);
   if (panel) out.appendChild(panel);
   return out;
 }
