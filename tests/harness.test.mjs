@@ -101,3 +101,62 @@ describe("sim-express", () => {
     expect(r.logs[0]).toMatch(/never responded/);
   });
 });
+
+describe("capped", () => {
+  it("counts index reads, including past the end", async () => {
+    const r = await exec(`const a = capped([1, 2, 3], { reads: 10 }); a[0]; a[2]; a[5]; a.length; a[-1]; a["1.5"]; a.map;
+      console.log(JSON.stringify(capped.count(a)));`);
+    expect(r.logs).toEqual(['{"reads":3,"writes":0}']);
+  });
+  it("throws on the read past the cap", async () => {
+    const r = await exec(`const a = capped([1, 2, 3], { reads: 2 }); a[0]; a[1]; console.log("ok"); a[2]; console.log("no");`);
+    expect(r.logs).toEqual(["ok"]);
+    expect(r.error).toBe("Error: over the read budget (2)");
+  });
+  it("fails a test() with the budget message", async () => {
+    const r = await exec(`test("t", () => { const a = capped([1, 2, 3], { reads: 1 }); a[0] + a[1]; }); await __runTests();`);
+    expect(r.tests).toEqual([{ name: "t", ok: false, error: "over the read budget (1)" }]);
+  });
+  it("charges copies n reads", async () => {
+    const r = await exec(`const a = capped(Array.from({ length: 50 }, (_, i) => i), { reads: 1000 });
+      [...a]; a.slice(); Array.from(a); console.log(capped.count(a).reads);
+      const b = capped(Array.from({ length: 50 }, (_, i) => i), { reads: 49 }); [...b];`);
+    expect(r.logs).toEqual(["150"]);
+    expect(r.error).toBe("Error: over the read budget (49)");
+  });
+  it("counts writes only with a write cap, and writes reach base", async () => {
+    const r = await exec(`const b = [0, 0, 0]; const a = capped(b, { reads: 10 }); a[0] = 5;
+      console.log(capped.count(a).writes, b[0]);
+      const c = capped([0, 0, 0], { writes: 1 }); console.log(capped.count(c).reads); c[0] = 1; c[0]; c[1] = 2;`);
+    expect(r.logs).toEqual(["0 5", "0"]);
+    expect(r.error).toBe("Error: over the write budget (1)");
+  });
+  it("methods write through set", async () => {
+    const r = await exec(`const a = capped([3, 1, 2], { writes: 100 }); a.fill(0); console.log(capped.count(a).writes);`);
+    expect(r.logs).toEqual(["3"]);
+  });
+  it("count survives a swallowed throw", async () => {
+    const r = await exec(`const a = capped([1, 2, 3], { reads: 2 }); try { a[0]; a[1]; a[2]; } catch {} console.log(capped.count(a).reads);`);
+    expect(r.logs).toEqual(["3"]);
+  });
+  it("looks like an array", async () => {
+    const r = await exec(`const a = capped([1, 2], { reads: 5 }); console.log(Array.isArray(a), a.length, capped.count(a).reads);`);
+    expect(r.logs).toEqual(["true 2 0"]);
+  });
+  it("separate counts per array", async () => {
+    const r = await exec(`const a = capped([1, 2], { reads: 5 }), b = capped([1, 2], { reads: 5 }); a[0]; a[1]; b[0];
+      console.log(capped.count(a).reads, capped.count(b).reads);`);
+    expect(r.logs).toEqual(["2 1"]);
+  });
+  it("rejects bad options and non-capped values", async () => {
+    const r = await exec(`for (const f of [() => capped([1]), () => capped([1], { read: 8 }), () => capped([1], { reads: -1 }),
+        () => capped([1], { reads: 1.5 }), () => capped([1], { reads: 2, writes: "3" }), () => capped("abc", { reads: 1 }), () => capped.count([1])])
+      { try { f(); console.log("no throw"); } catch (e) { console.log(e.name); } }`);
+    expect(r.logs).toEqual(Array(7).fill("TypeError"));
+  });
+  it("stops a quadratic scan fast at n = 5000", async () => {
+    const r = await exec(`const n = 5000, a = capped(Array.from({ length: n }, (_, i) => i), { reads: 4 * n }); const t = Date.now();
+      try { for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (a[i] + a[j] === -1) break; } catch (e) { console.log(e.message, Date.now() - t < 500); }`);
+    expect(r.logs).toEqual(["over the read budget (20000) true"]);
+  });
+});

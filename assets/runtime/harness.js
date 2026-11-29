@@ -56,6 +56,31 @@ assert.notEqual = (a, b, m) => { if (__deepEq(a, b)) throw new Error((m ? m + ":
 assert.throws = (fn, m) => { try { fn(); } catch { return; } throw new Error(m || "expected function to throw"); };
 assert.rejects = async (p, m) => { try { await (typeof p === "function" ? p() : p); } catch { return; } throw new Error(m || "expected promise to reject"); };
 const assertEqual = assert.equal;
+const __cappedCounts = new WeakMap();
+function capped(base, opts) {
+  if (!Array.isArray(base)) throw new TypeError("capped: base must be an array");
+  const o = opts ?? {}, keys = Object.keys(o);
+  const okCap = (v) => Number.isInteger(v) && v >= 0;
+  if (!keys.length || keys.some(k => k !== "reads" && k !== "writes") || keys.some(k => !okCap(o[k])))
+    throw new TypeError("capped: give { reads, writes } caps, each a non-negative integer");
+  const count = { reads: 0, writes: 0 }, isIdx = (k) => typeof k === "string" && /^\d+$/.test(k), traps = {};
+  if ("reads" in o) traps.get = (t, k, r) => {
+    if (isIdx(k) && ++count.reads > o.reads) throw new Error("over the read budget (" + o.reads + ")");
+    return Reflect.get(t, k, r);
+  };
+  if ("writes" in o) traps.set = (t, k, v, r) => {
+    if (isIdx(k) && ++count.writes > o.writes) throw new Error("over the write budget (" + o.writes + ")");
+    return Reflect.set(t, k, v, r);
+  };
+  const p = new Proxy(base, traps);
+  __cappedCounts.set(p, count);
+  return p;
+}
+capped.count = (a) => {
+  const c = __cappedCounts.get(a);
+  if (!c) throw new TypeError("capped.count: not a capped array");
+  return { reads: c.reads, writes: c.writes };
+};
 async function __runTests() {
   const results = [];
   for (const [name, fn] of __tests) {
