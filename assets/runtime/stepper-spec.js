@@ -18,8 +18,7 @@ export function mergeState(base, patch) {
   for (const k of Object.keys(patch || {})) {
     const v = patch[k];
     if (v === null) delete out[k];
-    else if (isPlain(v) && isPlain(out[k])) out[k] = mergeState(out[k], v);
-    else if (isPlain(v)) out[k] = mergeState({}, v);
+    else if (isPlain(v)) out[k] = mergeState(isPlain(out[k]) ? out[k] : {}, v);
     else out[k] = v;
   }
   return out;

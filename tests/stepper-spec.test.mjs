@@ -15,6 +15,13 @@ describe("mergeState", () => {
       badge: { b: "2" },
     });
   });
+  it("strips nulls nested in a new object", () => {
+    expect(mergeState({}, { badge: { a: null, b: "2" } })).toEqual({ badge: { b: "2" } });
+    expect(mergeState({ badge: 5 }, { badge: { a: null, b: "2" } })).toEqual({ badge: { b: "2" } });
+  });
+  it("removes keys two levels deep", () => {
+    expect(mergeState({ a: { b: { c: 1 }, d: 1 } }, { a: { b: null } })).toEqual({ a: { d: 1 } });
+  });
   it("does not mutate its inputs", () => {
     const a = { badge: { a: "1" } };
     const b = { badge: { b: "2" } };
