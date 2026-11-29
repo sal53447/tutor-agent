@@ -411,13 +411,34 @@
     {
       "id": "dsa.recursion",
       "title": "Recursion and the call stack",
-      "summary": "Base case plus progress; each call is a stack frame, and deep recursion overflows the JS stack.",
+      "summary": "Base case plus progress; each call is a stack frame, and deep recursion overflows the JS stack, so convert it to a loop with an explicit stack.",
       "prerequisites": [],
       "taught": [
         {
           "lesson": "d1c",
           "level": "implementation",
-          "planned": true
+          "blocks": [
+            "d1c-01",
+            "d1c-02",
+            "d1c-03",
+            "d1c-04",
+            "d1c-05",
+            "d1c-09"
+          ],
+          "checks": [
+            "d1c-06",
+            "d1c-07",
+            "d1c-08",
+            "d1c-10",
+            "d1c-11",
+            "d1c-13#0",
+            "d1c-13#1",
+            "d1c-13#2",
+            "d1c-13#3",
+            "d1c-13#4",
+            "d1c-13#5",
+            "d1c-13#6"
+          ]
         }
       ],
       "misconceptions": [
@@ -425,7 +446,27 @@
           "id": "recursion-is-free",
           "belief": "Recursion is as safe as a loop.",
           "fix": "V8 has no tail-call optimisation and overflows at about 12.5k frames (node 24); convert deep recursion to a loop.",
-          "probes": []
+          "probes": [
+            "d1c-11",
+            "d1c-13#4"
+          ]
+        },
+        {
+          "id": "base-case-equality",
+          "belief": "A base case written with === is enough, since the argument reaches it.",
+          "fix": "A step like n - 2 can jump over the base value; test with <= so every overshoot still stops.",
+          "probes": [
+            "d1c-08",
+            "d1c-13#6"
+          ]
+        },
+        {
+          "id": "missing-base-case",
+          "belief": "A recursion without an explicit base case still stops when the data runs out.",
+          "fix": "Past the end a[i] is undefined, so nothing stops the calls; name the smallest input and return for it first.",
+          "probes": [
+            "d1c-07"
+          ]
         }
       ]
     },

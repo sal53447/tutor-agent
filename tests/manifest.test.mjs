@@ -39,7 +39,7 @@ describe("manifest", () => {
     expect(dsa.url).toBe("/content/dsa/");
     expect(dsa.modules[0]).toMatchObject({ number: 1, url: "/content/dsa/foundations/" });
     expect(dsa.modules[1]).toMatchObject({ number: 2, url: "/content/dsa/hashing-linear/" });
-    expect(dsa.minutes).toBe(105);
+    expect(dsa.minutes).toBe(140);
     expect(dsa.modules[0].course).toBe(dsa);
     expect(courseOf("d1b").id).toBe("dsa");
     expect(courseOf("zz9")).toBeNull();

@@ -27,9 +27,10 @@ export const CURRICULUM = {
       runs: "browser",
       sections: [
         { slug: "foundations", title: "Foundations",
-          intro: "How to measure an algorithm, and the first one worth measuring.", lessons: [
+          intro: "How to measure an algorithm, how recursion runs on the stack, and how to test it against an oracle.", lessons: [
           { id: "d1a", file: "d1a-big-o.html",          title: "Big-O by counting operations", minutes: 35 },
           { id: "d1b", file: "d1b-binary-search.html",  title: "Binary search and its invariant", minutes: 40 },
+          { id: "d1c", file: "d1c-recursion.html",      title: "Recursion and the call stack", minutes: 35 },
         ]},
         { slug: "hashing-linear", title: "Hashing and linear structures",
           intro: "Structures that trade memory for speed, and linear scans that do in one pass what a nested loop does in n².", lessons: [
